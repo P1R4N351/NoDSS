@@ -155,10 +155,7 @@ def lte_pbch_bits(pci: int, nprb: int, sfn: int, ports: int) -> np.ndarray:
         flat = np.concatenate([np.full(24, -1, dtype=np.int16), d[s].astype(np.int16)])
         out = []
         for k in range(64):
-            if s < 2:
-                idx = LTE_CC_PERM[k // 2] + 32 * (k % 2)
-            else:
-                idx = (LTE_CC_PERM[k // 2] + 32 * (k % 2) + 1) % 64
+            idx = LTE_CC_PERM[k // 2] + 32 * (k % 2)
             out.append(int(flat[idx]))
         streams.append(out)
     w = streams[0][:] + streams[1][:] + streams[2][:]
@@ -518,6 +515,31 @@ def main() -> int:
         e5 = d5["mbsfn"]["sfs"][5]
         print(f"[TEST 4d] fdd_ctrl_sf5: ctrl={e5['ctrl']} mbsfn={e5['mbsfn']} drop={e5['drop_db']:.2f}dB")
         assert e5["ctrl"] and not e5["mbsfn"] and e5["drop_db"] >= 10.0
+
+        # TEST 5: Dispersive multipath + non-zero LO residual CFO audit (PCI=156, SFN=644)
+        for cfo in (378.0, 1116.5):
+            for tau_us in (0.0, 0.8, 1.8, 2.8):
+                lte_m = synth_lte_sf0_16m(156, 100, 644, lte_sf0, cfo, 0.85)
+                ssb_m = lte_sf0 + nr_ssb_offset_16m(2)
+                nr_m = synth_nr_ssb_16m(156, 644, 2, 0, 6, 7, 11, 2, ssb_m, nr_off, cfo, 1.35)
+                mp = lte_m + nr_m
+                if tau_us > 0.0:
+                    d_samp = int(round(tau_us * 16.0))
+                    mp = mp + 0.75 * np.exp(1j * 1.4) * np.roll(mp, d_samp)
+                mp += 0.9 * (rng.standard_normal(N_SPAN) + 1j * rng.standard_normal(N_SPAN))
+                pm = tdir / f"mp_{int(cfo)}_{int(tau_us * 10)}.bin"
+                pack_iq10(mp, pm)
+                dm = run_cli(exe, ["--coexist16", str(pm), str(f_khz), str(nr_off)])
+                print(f"[TEST 5] cfo={cfo:.1f} tau={tau_us:.1f}us: lte={dm['lte']['cfo_hz']:.1f} "
+                      f"nr={dm['nr']['cfo_hz']:.1f} d_cfo={dm['coex']['d_cfo_hz']:+.1f} "
+                      f"shared={dm['coex']['shared_clk']} dss={dm['coex']['dss']}")
+                assert dm["coex"]["both_mib"], dm
+                assert dm["lte"]["pci"] == 156 and dm["lte"]["sfn"] == 644, dm["lte"]
+                assert abs(dm["lte"]["cfo_hz"] - cfo) <= 35.0, (cfo, tau_us, dm["lte"])
+                assert abs(dm["nr"]["cfo_hz"] - cfo) <= 35.0, (cfo, tau_us, dm["nr"])
+                assert abs(dm["coex"]["d_cfo_hz"]) <= 40.0, (cfo, tau_us, dm["coex"])
+                assert abs(dm["nr"]["dmrs_cfo_res_hz"]) <= 40.0, (cfo, tau_us, dm["nr"])
+                assert dm["coex"]["shared_clk"] and dm["coex"]["dss"], dm["coex"]
 
     print("ALL NODSS INDEPENDENT 3GPP TESTS PASSED")
     return 0

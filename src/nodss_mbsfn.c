@@ -25,7 +25,7 @@ int nodss_coexist_16m(const uint32_t *words, int n_words, uint32_t carrier_khz,
 	memset(out, 0, sizeof(*out));
 	out->carrier_khz = carrier_khz;
 	out->nr_off_hz = nr_off_hz;
-	if (novsa_sync_16m(words, n_words, &ws->lte_ws, &out->lte) == 0) {
+	if (novsa_sync_16m(words, n_words, &ws->lte_ws, &out->lte) == 0 && !out->lte.mib_ok) {
 		(void)novsa_decode_mib_16m(words, n_words, &ws->lte_ws, &out->lte, out->lte.sf_start_16m);
 	}
 	const float lte_cfo = out->lte.ok ? out->lte.cfo_hz : 0.0f;
@@ -203,7 +203,7 @@ int nodss_format_json(const nodss_frame_summary_t *sum, char *buf, int max_len)
 		"{\"v\":\"%s\",\"rx_only\":true,\"carrier_khz\":%lu,\"nr_off_hz\":%.1f,"
 		"\"lte\":{\"ok\":%s,\"mib\":%s,\"pci\":%d,\"sfn\":%d,\"sf\":%d,\"nprb\":%d,\"ports\":%d,\"cfo_hz\":%.1f},"
 		"\"nr\":{\"ok\":%s,\"mib\":%s,\"pci\":%d,\"beam\":%d,\"sfn\":%d,\"half\":%d,\"k_ssb\":%d,"
-		"\"c0\":%d,\"ss0\":%d,\"ss0_sym\":%u,\"slot_a\":%u,\"slot_b\":%u,\"cfo_hz\":%.1f,\"cfo_ppm\":%.3f,"
+		"\"c0\":%d,\"ss0\":%d,\"ss0_sym\":%u,\"slot_a\":%u,\"slot_b\":%u,\"cfo_hz\":%.1f,\"cfo_ppm\":%.3f,\"dmrs_cfo_res_hz\":%.1f,"
 		"\"rsrp_db\":%.2f,\"sinr_db\":%.2f,\"pbch_evm_pct\":%.2f},"
 		"\"coex\":{\"both_mib\":%s,\"half_match\":%s,\"sfn_delta\":%d,\"d_cfo_hz\":%.1f,"
 		"\"d_cfo_ppm\":%.4f,\"d_frame_us\":%.3f,\"shared_clk\":%s,\"aligned\":%s,\"dss\":%s},"
@@ -214,6 +214,7 @@ int nodss_format_json(const nodss_frame_summary_t *sum, char *buf, int max_len)
 		r->ok ? "true" : "false", r->mib_ok ? "true" : "false", r->pci, r->ssb_idx, r->sfn,
 		r->half_frame, r->k_ssb, r->coreset0, r->ss0, (unsigned)r->ss0_ctrl_sym,
 		(unsigned)r->ss0_slot_a, (unsigned)r->ss0_slot_b, (double)r->cfo_hz, (double)r->cfo_ppm,
+		(double)r->dmrs_cfo_res_hz,
 		(double)r->ss_rsrp_db, (double)r->ss_sinr_db, (double)r->pbch_evm_pct,
 		c->both_mib_ok ? "true" : "false", c->half_frame_match ? "true" : "false",
 		c->sfn_delta, (double)c->delta_cfo_hz, (double)c->delta_cfo_ppm,

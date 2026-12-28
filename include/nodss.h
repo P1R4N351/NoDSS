@@ -48,6 +48,7 @@ typedef struct {
 	uint8_t      ss0_slot_b;      /* second candidate Type0 slot mod 10 */
 	float        cfo_hz;          /* total CFO relative to nr_off_hz */
 	float        cfo_ppm;
+	float        dmrs_cfo_res_hz; /* residual CFO from PBCH DMRS sym1->sym3 */
 	double       ssb_start_16m;   /* refined PSS useful start in 16 MS/s words */
 	double       frame_start_16m; /* implied 5 ms half-frame boundary in 16 MS/s */
 	float        pss_metric;

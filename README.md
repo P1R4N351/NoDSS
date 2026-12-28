@@ -3,40 +3,52 @@
 Receive-only, bare-`$5` ESP32-S3 **single-capture Joint 4G LTE + 5G NR Rel-16 Dynamic Spectrum Sharing (DSS) Coexistence & 5G NR Vector Signal Analyzer** — **zero modem, zero Wi-Fi/BLE TX, zero external SDR hardware, zero PII**.
 
 - **Pure C11, NASA Power-of-Ten compliant:** `P10_FN_LEN_CHECK bad=0 while=0 alloc=0` (`<= 60` lines/fn, bounded loops, zero dynamic allocation inside DSP, zero global mutable state).
-- **`0 B` `.data` / `0 B` `.bss` (host & Xtensa ESP32-S3):** `nodss_nr_vsa.o = 8,841 B`, `nodss_mbsfn.o = 5,237 B`, caller-allocated `nodss_ws_t`; full firmware `nodss_fw.bin = 275,376 B` (`91%` free, `no_tx.cmake` PASS).
-- **Strict privacy invariant:** outputs only PHY-layer metrics (`PCI`, `SFN`, `k_SSB`, `CORESET#0`, `SS0`, `CFO`, `Δt`, `EVM`, `SINR`, `MBSFN` CRS-blanking drop). Never stores or prints `PLMN`, `MCC/MNC`, `TAC`, `CellID`, or `C-RNTI`.
+- **`0 B` `.data` / `0 B` `.bss` (host & Xtensa ESP32-S3):** `nodss_nr_vsa.c.obj = 9,346 B`, `nodss_mbsfn.c.obj = 5,302 B`, `novsa_sync.c.obj = 14,544 B`, caller-allocated `nodss_ws_t`; full firmware `nodss_fw.bin = 278,384 B` (`91%` free, `no_tx.cmake` PASS, SHA-256 `288351d273632f9acf74b6e3502e0489603670a572b70ebc6aa61f4cfb66cdd7`).
+- **Strict privacy invariant:** outputs only PHY-layer metrics (`PCI`, `SFN`, `k_SSB`, `CORESET#0`, `SS0`, `CFO`, `dmrs_cfo_res_hz`, `Δt`, `EVM`, `SINR`, `MBSFN` CRS-blanking drop). Never stores or prints `PLMN`, `MCC/MNC`, `TAC`, `CellID`, or `C-RNTI`.
 
 ## Live Bare `M5StickS3` Proof (`data/nodss_v1.0.0_live.json`)
 
-All captures ran on a bare `M5StickS3` PCB antenna (`nodss_fw v1.0.0`, `no_tx.cmake` PASS, `0` crashes, full `8 MiB` flash restored byte-for-byte afterward).
+All captures ran on a bare `M5StickS3` PCB antenna (`no_tx.cmake` PASS, `0` crashes, full `8 MiB` flash restored byte-for-byte after every run).
 
 ### 1. Single-Capture Joint `4G LTE + 5G NR` DSS (`2120.0 / 2120.450 MHz`, Band 4 + n66)
-From the **exact same `2.880 ms` (`46,080`-word) `16 MS/s` raw-IQ capture** (`i=0`):
-- **4G LTE:** `PCI=156`, `SFN=644`, `SF=0`, `100-PRB`, `4-port`, `MIB OK`, `cfo_hz=+250.0` (PLL residual)
-- **5G NR:** `PCI=156`, `beam=2`, `SFN=644`, `half=0`, `k_SSB=6`, `CORESET#0=7`, `SS0=11` (Rel-16 `first_sym=2`, `slots 2/3`), `MIB OK`, `ss_rsrp=-47.42 dB`, `ss_sinr=+13.74 dB`, `pbch_evm=27.26%`, `cfo_hz=+1116.5`
-- **Co-timing:** **`both_mib=true`**, **`half_match=true`**, **`sfn_delta=0`**, **`d_frame_us=-0.160 µs`** (`160 ns` alignment, `aligned=true`)
-- **Candid clock-skew note:** `d_cfo_hz=+866.5 Hz` (`+0.4087 ppm`, flagging `shared_clk=false` against the `0.15 ppm` gate) because `nodss_coexist_16m` reused `esp_sdr_get_lo_residual_hz()` for `lte.cfo_hz` instead of re-measuring LTE CFO inside the same `2.88 ms` capture while `nr.cfo_hz` measured live `PSS->SSS` phase slope. Re-measuring `lte.cfo_hz` directly from the `16 MS/s` burst is queued to close that measurement bias.
+From the **exact same `2.880 ms` (`46,080`-word) `16 MS/s` raw-IQ capture** (`COEX i=0`, `data/nodss_v1.0.0_live.json`):
+- **4G LTE:** `PCI=156`, `SFN=58`, `SF=0`, `100-PRB`, `4-port`, `MIB OK`, `cfo_hz=+79.5` (same-subcarrier `0.5 ms` Port-0 CRS CFO)
+- **5G NR:** `PCI=156`, `beam=2`, `SFN=58`, `half=0`, `k_SSB=6`, `CORESET#0=7`, `SS0=11` (Rel-16 `first_sym=2`, `slots 2/3`), `MIB OK`, `ss_rsrp=-45.37 dB`, `ss_sinr=+12.68 dB`, `pbch_evm=29.53%`, `cfo_hz=+930.7`, `dmrs_cfo_res_hz=-16.4`
+- **Co-timing:** **`both_mib=true`**, **`half_match=true`**, **`sfn_delta=0`**, **`d_frame_us=-0.011 µs`** (`11 ns` alignment, `aligned=true`)
 
-### 2. Live `10/10` Subframe `40 MS/s` Rel-16 MBSFN CRS-Blanking (`20/20` captures per carrier)
-- **`2120.0 MHz` (Band 4 + n66 DSS, `valid_mask = 0b1111111111`):**
-  - **Live MBSFN detected on `SF 6`:** `cfi=2`, `s0_db=+21.6 dB`, `sd_db=-24.4 dB`, **`mbsfn_drop_db=+43.61 dB`** (Port-0 CRS present in `l=0`, muted in `l=4,7,11`).
-  - All other 9 subframes (`SF 0..5, 7..9`): `drop_db = -1.02..+0.20 dB` (non-MBSFN).
-  - Overlap PRB excess power: `SF 3 = +10.19 dB`, `SF 5 = +5.38 dB`, `SF 9 = -12.50 dB` (likely sparse outer/inner LTE load).
+### 2. Live 2×2 RF Carrier-Offset Finding (`+797..+851 Hz`, `+0.38..+0.40 ppm`)
+Across three independent live captures on `2120.0 / 2120.450 MHz`, `n66` NR remained `~+715..+739 Hz` above the hardware LO residual and `+797..+851 Hz` above `Band 4` LTE despite `11–160 ns` frame alignment (`shared_clk=false` at the strict `0.15 ppm` gate):
+- **Run A (initial, `lo_res=+378 Hz`):** `nr=+1116.5 Hz`, `nr - lo_res = +738.5 Hz`, `d_frame_us=-0.160 µs`
+- **Run B (`lo_res=-286 Hz`):** `lte=-367.9 Hz`, `nr=+429.2 Hz`, `d_cfo_hz=+797.1 Hz` (`+0.3760 ppm`), `d_frame_us=+0.118 µs`
+- **Run C (`data/nodss_v1.0.0_live.json`, `lo_res=+211 Hz`):** `lte=+79.5 Hz`, `nr=+930.7 Hz`, `d_cfo_hz=+851.2 Hz` (`+0.4015 ppm`), `d_frame_us=-0.011 µs`, **`dmrs_cfo_res_hz=-16.4 Hz`**
+
+Both instrument-fault hypotheses were tested live and refuted:
+- **Hypothesis A (`PSS -> SSS` TX phase step): refuted.** Independent Port-4000 `PBCH DMRS` (`sym 1 -> sym 3`) residual CFO was `-16.4 Hz` (`COEX`) and `-18.8 Hz` (`DIAG_NR0`).
+- **Hypothesis B (`16 MS/s` sample-clock skew mixing `+450 kHz`): refuted.** Tuning the LO directly to `2120.450 MHz` (`nr_off_hz=0`, same `ppb=-3195`, `lo_res=+460 Hz`) still measured `cfo=+1409.5 Hz` (`+949.5 Hz` above `lo_res`, `dmrs_cfo_res_hz=-18.8 Hz`), consistent with `~1.2 s` XTAL warm-up rather than collapsing toward `0 Hz`.
+- **Cross-band control:** `1975.450 MHz` (`n25`, `ppb=0`, `lo_res=+247 Hz`) measured `cfo=+6541.5 Hz` (`+3.186 ppm`, matching `2120.0` LTE `SYNC ppb=-3195` within `-17.1 Hz`), and warm `1937.5 MHz` LTE tracked `lo_res=+131 Hz` within `±14 Hz` (`121.0, 117.0, 134.8, 134.2, 119.1 Hz`). The `+0.40 ppm` offset is specific to the live `2120.450 MHz` `n66` carrier on air.
+
+### 3. Live Dynamic `40 MS/s` Rel-16 MBSFN CRS-Blanking (`20/20` captures per carrier, 4 runs)
+- **`2120.0 MHz` (Band 4 + n66 DSS, `valid_mask = 0b1111111111` on all 4 runs):**
+  - Run 1: `mask=64` (`SF 6`, `+43.61 dB`)
+  - Run 2: `mask=70` (`SF 1 +45.51 dB`, `SF 2 +39.32 dB` with `nr_ex=+7.03 dB`, `SF 6 +40.73 dB`)
+  - Run 3: `mask=4` (`SF 2`, `+37.61 dB`)
+  - Run 4 (`data/nodss_v1.0.0_live.json`): `mask=68` (`SF 2 +39.26 dB` with `nr_ex=+6.72 dB`, `SF 6 +14.42 dB`), `ctrl_max=+0.11 dB`
 - **`1937.5 MHz` (Band 2 LTE control, `PCI=156`, `75-PRB`, `2-port`, `valid_mask = 0b1111111111`):**
-  - **`mbsfn_mask = 0` (`0/10` false positives):** every single subframe `drop_db` fell in **`-0.25..+0.25 dB`**.
+  - **`mbsfn_mask = 0` (`0/40` false positives across all 4 runs).**
 
-### 3. Additional Live `5G NR` Direct VSA Captures (`both_mib=false`, standalone)
-- **`1975.450 MHz` (`n25` DSS):** `NR PCI=156`, `beam=1`, `SFN=510`, `k_SSB=6`, `CORESET#0=7`, `SS0=8` (`first_sym=0`, `slots 2/3`), `MIB OK`, `ss_rsrp=-49.43 dB`, `ss_sinr=+11.70 dB`, `pbch_evm=36.52%`. (Honest null: `1975.0 MHz` LTE missed sync with `max_pss=0.126`.)
-- **`2174.550 MHz` (`n66`):** `NR PCI=874`, `beam=0`, `SFN=216`, `k_SSB=6`, `CORESET#0=6`, `SS0=4`, `MIB OK`, `ss_rsrp=-69.50 dB`, `ss_sinr=-0.24 dB`, `pbch_evm=95.25%` (low-SNR edge decode).
+### 4. Additional Live `5G NR` Direct VSA Captures (`both_mib=false`, standalone)
+- **`1975.450 MHz` (`n25`):** `NR PCI=156`, `beam=1`, `SFN=924`, `k_SSB=6`, `CORESET#0=7`, `SS0=8` (`first_sym=0`, `slots 2/3`), `MIB OK`, `ss_rsrp=-46.37 dB`, `ss_sinr=+13.02 dB`, `pbch_evm=28.42%`, `dmrs_cfo_res_hz=-67.9 Hz`. (Candid null: `1975.0 MHz` LTE missed sync with `max_pss=0.133`.)
+- **`2174.550 MHz` (`n66`):** Candid null in Run 4 (`ok=false, mib=false`); decoded `PCI=874, beam=0, SFN=216, sinr=-0.24 dB, evm=95.25%` at weak edge SNR in Run 1.
 
 ## Independent Host Cross-Validation (`make test` & `make asan` — PASS)
 
 Tested against an independent Python/NumPy 3GPP TS 36.211 + TS 38.211/38.212 forward waveform generator (`tests/independent_3gpp_ref.py`, zero shared C synthesizer code):
 
-- **Joint `16 MS/s` (`LTE PCI=415 SFN=312` + `NR PCI=156 beam=2 SS0=11`, `Δt=+0.400 µs`, `Δf=+0.0200 ppm`):** both MIBs OK, `Δt = +0.409 µs` (`+9 ns` err), `Δf = +0.0158 ppm` (`-0.0042 ppm` err), `dss = True`.
-- **5G NR VSA calibration sweep:** `30 / 22 / 15 dB` -> `evm = 4.36% / 10.39% / 21.78%` (exp `3.16% / 7.94% / 17.78%`), `sinr = 28.58 / 21.34 / 15.39 dB`.
-- **10-SF `40 MS/s` MBSFN sweep (`mbsfn_mask = 0b0010001110`, `0` FP / `0` FN):** normal `-0.01..+0.00 dB`, empty MBSFN `+52.83..+59.77 dB`, NR-loaded MBSFN `+24.36..+24.72 dB` (`nr_ex = +9.07 dB`).
-- **Adversarial & null controls:** AWGN rejected, LTE-only `nr.ok=False`, async NR (`+1250 µs`, `+3.5 ppm`) measured `+1249.967 µs` / `+3.5009 ppm` (`shared_clk=False, aligned=False`), FDD control `SF 5` with muted CRS rejected (`mbsfn=False`).
+- **TEST 1 — Joint `16 MS/s` (`LTE PCI=415 SFN=312` + `NR PCI=156 beam=2 SS0=11`, `Δt=+0.400 µs`, `Δf=+0.0200 ppm`):** both MIBs OK, `Δt = +0.409 µs` (`+9 ns` err), `Δf = +0.0182 ppm`, `dss = True`.
+- **TEST 2 — 5G NR VSA calibration sweep:** `30 / 22 / 15 dB` -> `evm = 4.36% / 10.39% / 21.78%` (exp `3.16% / 7.94% / 17.78%`), `sinr = 28.58 / 21.34 / 15.40 dB`.
+- **TEST 3 — 10-SF `40 MS/s` MBSFN sweep (`mbsfn_mask = 0b0010001110`, `0` FP / `0` FN):** normal `-0.01..+0.00 dB`, empty MBSFN `+52.83..+59.77 dB`, NR-loaded MBSFN `+24.36..+24.72 dB` (`nr_ex = +9.07 dB`).
+- **TEST 4 — Null & adversarial controls:** AWGN rejected, LTE-only `nr.ok=False`, async NR (`+1250 µs`, `+3.5 ppm`) measured `+1249.967 µs` / `+3.4994 ppm` (`shared_clk=False, aligned=False`), FDD control `SF 5` with muted CRS rejected (`mbsfn=False`).
+- **TEST 5 — Dispersive multipath + non-zero LO residual (`PCI=156`, `SFN=644`, `cfo=+378.0 / +1116.5 Hz`, `tau=0.0..2.8 µs`):** `8/8` cases `both_mib=True`, `shared_clk=True`, `dss=True`, `d_cfo = -11.7..-0.3 Hz`, `|dmrs_cfo_res_hz| <= 40.0 Hz`.
 
 ## Build & Verify
 

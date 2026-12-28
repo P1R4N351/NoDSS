@@ -240,7 +240,8 @@ static float refine_pss_cfo_16m(const uint32_t *words, int n, double pos, int ni
 
 static void sss_score_layout(const float zr[62], const float zi[62], float inv_e, int nid2,
 			     int layout, const int8_t s[31], const int8_t c[31], const int8_t z[31],
-			     float *best_m, float *sec_m, int *best_n1, int *best_sf, bool *best_tdd)
+			     float *best_m, float *sec_m, int *best_n1, int *best_sf, bool *best_tdd,
+			     float *best_re, float *best_im)
 {
 	for (int nid1 = 0; nid1 < 168; nid1++) {
 		const int q1 = nid1 / 30;
@@ -265,15 +266,19 @@ static void sss_score_layout(const float zr[62], const float zi[62], float inv_e
 				*best_n1 = nid1;
 				*best_sf = 5 * sf;
 				*best_tdd = (layout == 1);
+				*best_re = re;
+				*best_im = im;
 			} else if (v > *sec_m) { *sec_m = v; }
 		}
 	}
 }
 
-static void pbch_crs_6prb(int lp, int port, int pci, float ref_r[12], float ref_i[12], int kp[12])
+static void crs_6prb_sf(int sf, int slot_off, int lp, int port, int pci,
+			float ref_r[12], float ref_i[12], int kp[12])
 {
-	const uint32_t c_init = 1024U * (7U * 2U + (uint32_t)lp + 1U) * (2U * (uint32_t)pci + 1U) +
-				2U * (uint32_t)pci + 1U;
+	const int ns = 2 * sf + slot_off;
+	const uint32_t c_init = 1024U * (uint32_t)(7 * (ns + 1) + lp + 1) *
+				(2U * (uint32_t)pci + 1U) + 2U * (uint32_t)pci + 1U;
 	uint32_t x1 = 0U, x2 = 0U;
 	novsa_gold_init(c_init, &x1, &x2);
 	/* 3GPP TS 36.211 6.10.1.2: m' = m + 110 - 6 = 104 => c(2*104) = skip 208 Gold bits. */
@@ -289,6 +294,11 @@ static void pbch_crs_6prb(int lp, int port, int pci, float ref_r[12], float ref_
 		ref_i[i] = novsa_gold_bit(&x1, &x2) ? -NV_SQRT1_2 : NV_SQRT1_2;
 		kp[i] = 6 * i + shift;
 	}
+}
+
+static void pbch_crs_6prb(int lp, int port, int pci, float ref_r[12], float ref_i[12], int kp[12])
+{
+	crs_6prb_sf(0, 1, lp, port, pci, ref_r, ref_i, kp);
 }
 
 static void interp_72(const float hr[12], const float hi[12], const int kp[12],
@@ -373,8 +383,81 @@ static void est_pbch_crs_12(const float yr[72], const float yi[72], int lp, int 
 	}
 }
 
+static void est_crs_sf_12(const float yr[72], const float yi[72], int sf, int slot_off,
+			  int lp, int pci, float hr[12], float hi[12], int kp[12])
+{
+	float rr[12], ri[12];
+	crs_6prb_sf(sf, slot_off, lp, 0, pci, rr, ri, kp);
+	for (int i = 0; i < 12; i++) {
+		hr[i] = yr[kp[i]] * rr[i] + yi[kp[i]] * ri[i];
+		hi[i] = yi[kp[i]] * rr[i] - yr[kp[i]] * ri[i];
+	}
+}
+
+static void crs_pair_accum(const uint32_t *words, int n_words, double ua, double ub,
+			   double ref_u, int sf, int lp, int pci, float cfo_hz,
+			   float mi, float mq, float *cr, float *ci, float *ea, float *eb)
+{
+	float ya_r[72], ya_i[72], yb_r[72], yb_i[72];
+	float ha_r[12], ha_i[12], hb_r[12], hb_i[12];
+	int kp[12];
+	dft_72_tones_16m(words, n_words, ua, ref_u, cfo_hz, mi, mq, ya_r, ya_i);
+	dft_72_tones_16m(words, n_words, ub, ref_u, cfo_hz, mi, mq, yb_r, yb_i);
+	est_crs_sf_12(ya_r, ya_i, sf, 0, lp, pci, ha_r, ha_i, kp);
+	est_crs_sf_12(yb_r, yb_i, sf, 1, lp, pci, hb_r, hb_i, kp);
+	for (int i = 0; i < 12; i++) {
+		*cr += hb_r[i] * ha_r[i] + hb_i[i] * ha_i[i];
+		*ci += hb_i[i] * ha_r[i] - hb_r[i] * ha_i[i];
+		*ea += ha_r[i] * ha_r[i] + ha_i[i] * ha_i[i];
+		*eb += hb_r[i] * hb_r[i] + hb_i[i] * hb_i[i];
+	}
+}
+
+static bool refine_crs_cfo_05ms(const uint32_t *words, int n_words, double sf_start_16m,
+				int sf, int pci, float mi, float mq, float *cfo_hz)
+{
+	const double scale = NOVSA_FS_16M / NOVSA_FS_30M;
+	const double u0 = sf_start_16m + 160.0 * scale;
+	const double u4 = sf_start_16m + 8928.0 * scale;
+	const double u7 = u0 + 8000.0;
+	const double u11 = u4 + 8000.0;
+	if (u0 < 0.0 || u7 + 1067.0 > (double)n_words) return false;
+	float cr = 0.0f, ci = 0.0f, ea = 0.0f, eb = 0.0f;
+	crs_pair_accum(words, n_words, u0, u7, u0, sf, 0, pci, *cfo_hz, mi, mq, &cr, &ci, &ea, &eb);
+	if (u11 + 1067.0 <= (double)n_words) {
+		crs_pair_accum(words, n_words, u4, u11, u0, sf, 4, pci, *cfo_hz, mi, mq, &cr, &ci, &ea, &eb);
+	}
+	const float pn = sqrtf(ea * eb);
+	if (pn <= 1e-6f || (sqrtf(cr * cr + ci * ci) / pn) <= 0.30f) return false;
+	const float df = atan2f(ci, cr) / (float)(NV_TWO_PI * 0.0005);
+	if (fabsf(df) >= 850.0f) return false;
+	*cfo_hz += df;
+	return true;
+}
+
+static float l4_mid_cfo(const float hr0[12], const float hi0[12],
+			const float hr4[12], const float hi4[12], int pci, bool *coh_out)
+{
+	const int i0 = ((pci % 6) < 3) ? 0 : 1;
+	const int i1 = ((pci % 6) < 3) ? 11 : 12;
+	const int off = ((pci % 6) < 3) ? 1 : -1;
+	float cr = 0.0f, ci = 0.0f, e0 = 0.0f, e4 = 0.0f;
+	for (int i = i0; i < i1; i++) {
+		const float mr = 0.5f * (hr0[i] + hr0[i + off]);
+		const float mi0 = 0.5f * (hi0[i] + hi0[i + off]);
+		cr += hr4[i] * mr + hi4[i] * mi0;
+		ci += hi4[i] * mr - hr4[i] * mi0;
+		e0 += mr * mr + mi0 * mi0;
+		e4 += hr4[i] * hr4[i] + hi4[i] * hi4[i];
+	}
+	const float pn = sqrtf(e0 * e4);
+	*coh_out = (pn > 1e-6f && (sqrtf(cr * cr + ci * ci) / pn) > 0.25f);
+	if (!*coh_out) return 0.0f;
+	return atan2f(ci, cr) / (float)(NV_TWO_PI * 4.0 * (2192.0 / NOVSA_FS_30M));
+}
+
 static bool refine_pbch_cfo_l4(const uint32_t *words, int n_words, double u0_16m,
-			       float mi, float mq, int pci, float *cfo_hz,
+			       float mi, float mq, int pci, float *cfo_hz, bool allow_cfo_upd,
 			       float yr[5][72], float yi[5][72], float h[4][2][72])
 {
 	const double sym_step = 2192.0 * (NOVSA_FS_16M / NOVSA_FS_30M);
@@ -390,26 +473,15 @@ static bool refine_pbch_cfo_l4(const uint32_t *words, int n_words, double u0_16m
 	bool l4_coh = false;
 	if (has_l4) {
 		est_pbch_crs_12(yr[4], yi[4], 4, 0, pci, hr4, hi4, kp4);
-		float cr = 0.0f, ci = 0.0f, e0 = 0.0f, e4 = 0.0f;
-		for (int i = 0; i < 12; i++) {
-			cr += hr4[i] * hr0[i] + hi4[i] * hi0[i];
-			ci += hi4[i] * hr0[i] - hr4[i] * hi0[i];
-			e0 += hr0[i] * hr0[i] + hi0[i] * hi0[i];
-			e4 += hr4[i] * hr4[i] + hi4[i] * hi4[i];
-		}
-		const float pn = sqrtf(e0 * e4);
-		if (pn > 1e-6f && (sqrtf(cr * cr + ci * ci) / pn) > 0.25f) {
-			l4_coh = true;
-			const float df = atan2f(ci, cr) / (float)(NV_TWO_PI * 4.0 * (2192.0 / NOVSA_FS_30M));
-			if (fabsf(df) > 15.0f && fabsf(df) < 1650.0f) {
-				*cfo_hz += df;
-				for (int l = 0; l < 5; l++) {
-					dft_72_tones_16m(words, n_words, u0_16m + (double)l * sym_step, u0_16m,
-							 *cfo_hz, mi, mq, yr[l], yi[l]);
-				}
-				est_pbch_crs_12(yr[0], yi[0], 0, 0, pci, hr0, hi0, kp0);
-				est_pbch_crs_12(yr[4], yi[4], 4, 0, pci, hr4, hi4, kp4);
+		const float df = l4_mid_cfo(hr0, hi0, hr4, hi4, pci, &l4_coh);
+		if (l4_coh && allow_cfo_upd && fabsf(df) > 15.0f && fabsf(df) < 1650.0f) {
+			*cfo_hz += df;
+			for (int l = 0; l < 5; l++) {
+				dft_72_tones_16m(words, n_words, u0_16m + (double)l * sym_step, u0_16m,
+						 *cfo_hz, mi, mq, yr[l], yi[l]);
 			}
+			est_pbch_crs_12(yr[0], yi[0], 0, 0, pci, hr0, hi0, kp0);
+			est_pbch_crs_12(yr[4], yi[4], 4, 0, pci, hr4, hi4, kp4);
 		}
 	}
 	interp_72(hr0, hi0, kp0, h[0][0], h[0][1]);
@@ -419,7 +491,8 @@ static bool refine_pbch_cfo_l4(const uint32_t *words, int n_words, double u0_16m
 }
 
 static int pbch_try_mode(novsa_ws_t *ws, const uint32_t *words, int n_words,
-			 double u0_16m, float mi, float mq, int mode, novsa_cell_t *cell)
+			 double u0_16m, float mi, float mq, int mode, bool allow_cfo_upd,
+			 novsa_cell_t *cell)
 {
 	float (*yr)[72] = ws->pbch_yr;
 	float (*yi)[72] = ws->pbch_yi;
@@ -428,7 +501,7 @@ static int pbch_try_mode(novsa_ws_t *ws, const uint32_t *words, int n_words,
 	float llr[120], acc[120];
 	float cfo = cell->cfo_hz;
 	const bool l4_coh = refine_pbch_cfo_l4(words, n_words, u0_16m, mi, mq, cell->pci,
-					       &cfo, yr, yi, h);
+					       &cfo, allow_cfo_upd, yr, yi, h);
 	const bool fstd = (mode == 2);
 	if (fstd) {
 		est_pbch_h(yr[1], yi[1], 1, 2, cell->pci, h[2][0], h[2][1]);
@@ -523,12 +596,12 @@ static double refine_pbch_u0_16m(const uint32_t *words, int n_words, double nom_
 }
 
 static int try_pbch_modes(novsa_ws_t *ws, const uint32_t *words, int n_words,
-			  double uk, float mi, float mq, novsa_cell_t *cell)
+			  double uk, float mi, float mq, bool allow_cfo_upd, novsa_cell_t *cell)
 {
 	if (uk < 0.0 || uk + 4600.0 > (double)n_words) return 0;
-	if (pbch_try_mode(ws, words, n_words, uk, mi, mq, 1, cell)) return 1;
-	if (pbch_try_mode(ws, words, n_words, uk, mi, mq, 2, cell)) return 1;
-	if (pbch_try_mode(ws, words, n_words, uk, mi, mq, 0, cell)) return 1;
+	if (pbch_try_mode(ws, words, n_words, uk, mi, mq, 1, allow_cfo_upd, cell)) return 1;
+	if (pbch_try_mode(ws, words, n_words, uk, mi, mq, 2, allow_cfo_upd, cell)) return 1;
+	if (pbch_try_mode(ws, words, n_words, uk, mi, mq, 0, allow_cfo_upd, cell)) return 1;
 	return 0;
 }
 
@@ -538,15 +611,18 @@ int novsa_decode_mib_16m(const uint32_t *words, int n_words, novsa_ws_t *ws,
 	if (!words || !ws || !cell || !cell->ok || n_words < 6000) return -1;
 	float mi = 0.0f, mq = 0.0f;
 	calc_dc_16m(words, n_words, &mi, &mq);
+	const bool crs_fine = (sf0_start_16m >= 0.0) &&
+			      refine_crs_cfo_05ms(words, n_words, sf0_start_16m, 0,
+						  cell->pci, mi, mq, &cell->cfo_hz);
 	const double nom = sf0_start_16m + 15520.0 * (NOVSA_FS_16M / NOVSA_FS_30M);
 	const double u0 = refine_pbch_u0_16m(words, n_words, nom);
 	static const double offs[9] = { 0.0, 3.0, -3.0, 6.0, -6.0, 9.0, -9.0, 12.0, -12.0 };
 	for (int k = 0; k < 9; k++) {
-		if (try_pbch_modes(ws, words, n_words, u0 + offs[k], mi, mq, cell)) return 0;
+		if (try_pbch_modes(ws, words, n_words, u0 + offs[k], mi, mq, !crs_fine, cell)) return 0;
 	}
 	if (fabs(u0 - nom) > 12.0) {
 		for (int k = 0; k < 5; k++) {
-			if (try_pbch_modes(ws, words, n_words, nom + offs[k], mi, mq, cell)) return 0;
+			if (try_pbch_modes(ws, words, n_words, nom + offs[k], mi, mq, !crs_fine, cell)) return 0;
 		}
 	}
 	return -3;
@@ -575,6 +651,16 @@ static int detect_pss_16m(const uint32_t *words, int n_words, novsa_ws_t *ws,
 	return br;
 }
 
+static float sss_pss_cfo_refine(float cfo, float bre, float bim, bool tdd)
+{
+	const double lead_s = (tdd ? 6592.0 : 2192.0) / NOVSA_FS_30M;
+	const double phi0 = NV_TWO_PI * (double)cfo * lead_s;
+	const double dr = (double)bre * cos(phi0) - (double)bim * sin(phi0);
+	const double di = (double)bre * sin(phi0) + (double)bim * cos(phi0);
+	const float df = (float)(-atan2(di, dr) / (NV_TWO_PI * lead_s));
+	return (fabsf(df) < (tdd ? 2000.0f : 5000.0f)) ? (cfo + df) : cfo;
+}
+
 int novsa_sync_16m(const uint32_t *words, int n_words, novsa_ws_t *ws,
 		   novsa_cell_t *cell)
 {
@@ -589,7 +675,7 @@ int novsa_sync_16m(const uint32_t *words, int n_words, novsa_ws_t *ws,
 	cell->pss_metric = best_m;
 	if (best_r < 0 || best_m < 0.14f) return -1;
 	const double pss_pos = (double)best_pos * (NOVSA_FS_16M / NOVSA_FS_192M);
-	const float cfo = refine_pss_cfo_16m(words, n_words, pss_pos, best_r, mi, mq);
+	float cfo = refine_pss_cfo_16m(words, n_words, pss_pos, best_r, mi, mq);
 	float h[62][2], y[62][2], zr[62], zi[62];
 	dft_62_tones_16m(words, n_words, pss_pos, cfo, mi, mq, h);
 	for (int k = 0; k < 62; k++) {
@@ -602,7 +688,7 @@ int novsa_sync_16m(const uint32_t *words, int n_words, novsa_ws_t *ws,
 	int8_t s[31], c[31], z[31];
 	sss_mseq(s, c, z);
 	static const double sss_lead[2] = { 2192.0, 6592.0 }; /* FDD=1 sym, TDD=3 sym+16 */
-	float sm = 0.0f, s2 = 0.0f;
+	float sm = 0.0f, s2 = 0.0f, bre = 0.0f, bim = 0.0f;
 	int n1 = -1, sf = 0;
 	bool tdd = false;
 	for (int lay = 0; lay < 2; lay++) {
@@ -616,13 +702,15 @@ int novsa_sync_16m(const uint32_t *words, int n_words, novsa_ws_t *ws,
 			e += zr[k] * zr[k] + zi[k] * zi[k];
 		}
 		if (e > 1e-6f) sss_score_layout(zr, zi, 1.0f / (62.0f * e), best_r, lay,
-						s, c, z, &sm, &s2, &n1, &sf, &tdd);
+						s, c, z, &sm, &s2, &n1, &sf, &tdd, &bre, &bim);
 	}
 	if (n1 < 0 || sm < 0.22f || sm < 1.75f * s2) return -1;
+	cfo = sss_pss_cfo_refine(cfo, bre, bim, tdd);
 	cell->ok = true; cell->tdd = tdd; cell->nid2 = best_r; cell->nid1 = n1;
 	cell->pci = 3 * n1 + best_r; cell->sf_idx = sf; cell->cfo_hz = cfo;
 	cell->pss_metric = best_m; cell->sss_metric = sm; cell->pss_pos_16m = pss_pos;
 	cell->sf_start_16m = pss_pos - (tdd ? 35264.0 : 13312.0) * (NOVSA_FS_16M / NOVSA_FS_30M);
+	(void)refine_crs_cfo_05ms(words, n_words, cell->sf_start_16m, sf, cell->pci, mi, mq, &cell->cfo_hz);
 	if (sf == 0) (void)novsa_decode_mib_16m(words, n_words, ws, cell, cell->sf_start_16m);
 	return 0;
 }

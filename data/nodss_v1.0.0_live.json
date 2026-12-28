@@ -8,18 +8,18 @@
       "ok": true,
       "mib": true,
       "pci": 156,
-      "sfn": 644,
+      "sfn": 58,
       "sf": 0,
       "nprb": 100,
       "ports": 4,
-      "cfo_hz": 250.0
+      "cfo_hz": 79.5
     },
     "nr": {
       "ok": true,
       "mib": true,
       "pci": 156,
       "beam": 2,
-      "sfn": 644,
+      "sfn": 58,
       "half": 0,
       "k_ssb": 6,
       "c0": 7,
@@ -27,29 +27,29 @@
       "ss0_sym": 2,
       "slot_a": 2,
       "slot_b": 3,
-      "cfo_hz": 1116.5,
-      "cfo_ppm": 0.527,
-      "rsrp_db": -47.42,
-      "sinr_db": 13.74,
-      "pbch_evm_pct": 27.26
+      "cfo_hz": 930.7,
+      "cfo_ppm": 0.439,
+      "rsrp_db": -45.37,
+      "sinr_db": 12.68,
+      "pbch_evm_pct": 29.53
     },
     "coex": {
       "both_mib": true,
       "half_match": true,
       "sfn_delta": 0,
-      "d_cfo_hz": 866.5,
-      "d_cfo_ppm": 0.4087,
-      "d_frame_us": -0.16,
+      "d_cfo_hz": 851.2,
+      "d_cfo_ppm": 0.4015,
+      "d_frame_us": -0.011,
       "shared_clk": false,
       "aligned": true,
       "dss": false
     },
     "mbsfn": {
       "valid_mask": 1023,
-      "mask": 64,
-      "count": 1,
-      "ctrl_max_drop_db": 0.2,
-      "min_drop_db": 43.61,
+      "mask": 68,
+      "count": 2,
+      "ctrl_max_drop_db": 0.11,
+      "min_drop_db": 14.42,
       "sfs": [
         {
           "sf": 0,
@@ -57,10 +57,10 @@
           "cfi": 1,
           "mbsfn": false,
           "ctrl": true,
-          "drop_db": 0.19,
-          "s0_db": 21.75,
-          "sd_db": 19.51,
-          "nr_ex_db": 0.45
+          "drop_db": -0.18,
+          "s0_db": 16.29,
+          "sd_db": 15.34,
+          "nr_ex_db": 7.34
         },
         {
           "sf": 1,
@@ -69,31 +69,31 @@
           "mbsfn": false,
           "ctrl": false,
           "drop_db": -0.02,
-          "s0_db": 22.15,
-          "sd_db": 15.33,
-          "nr_ex_db": -1.62
+          "s0_db": 20.35,
+          "sd_db": 21.45,
+          "nr_ex_db": 2.56
         },
         {
           "sf": 2,
           "ok": true,
-          "cfi": 1,
-          "mbsfn": false,
+          "cfi": 2,
+          "mbsfn": true,
           "ctrl": false,
-          "drop_db": 0.05,
-          "s0_db": 22.86,
-          "sd_db": 24.46,
-          "nr_ex_db": 1.08
+          "drop_db": 39.26,
+          "s0_db": 18.98,
+          "sd_db": -40.0,
+          "nr_ex_db": 6.72
         },
         {
           "sf": 3,
           "ok": true,
-          "cfi": 2,
+          "cfi": 1,
           "mbsfn": false,
           "ctrl": false,
-          "drop_db": -0.17,
-          "s0_db": 20.2,
-          "sd_db": 22.76,
-          "nr_ex_db": 10.19
+          "drop_db": -0.03,
+          "s0_db": 19.38,
+          "sd_db": 19.94,
+          "nr_ex_db": -1.52
         },
         {
           "sf": 4,
@@ -101,10 +101,10 @@
           "cfi": 1,
           "mbsfn": false,
           "ctrl": true,
-          "drop_db": 0.2,
-          "s0_db": 18.91,
-          "sd_db": 13.74,
-          "nr_ex_db": 0.75
+          "drop_db": 0.11,
+          "s0_db": 21.92,
+          "sd_db": 22.87,
+          "nr_ex_db": 3.05
         },
         {
           "sf": 5,
@@ -112,10 +112,10 @@
           "cfi": 1,
           "mbsfn": false,
           "ctrl": true,
-          "drop_db": -0.02,
-          "s0_db": 19.53,
-          "sd_db": 24.07,
-          "nr_ex_db": 5.38
+          "drop_db": -0.11,
+          "s0_db": 17.12,
+          "sd_db": 16.69,
+          "nr_ex_db": 4.74
         },
         {
           "sf": 6,
@@ -123,10 +123,10 @@
           "cfi": 2,
           "mbsfn": true,
           "ctrl": false,
-          "drop_db": 43.61,
-          "s0_db": 21.57,
-          "sd_db": -24.42,
-          "nr_ex_db": 0.86
+          "drop_db": 14.42,
+          "s0_db": 18.86,
+          "sd_db": -23.41,
+          "nr_ex_db": -1.37
         },
         {
           "sf": 7,
@@ -134,10 +134,10 @@
           "cfi": 1,
           "mbsfn": false,
           "ctrl": false,
-          "drop_db": 0.15,
-          "s0_db": 20.99,
-          "sd_db": 22.07,
-          "nr_ex_db": 1.2
+          "drop_db": -0.11,
+          "s0_db": 22.3,
+          "sd_db": 23.59,
+          "nr_ex_db": 19.71
         },
         {
           "sf": 8,
@@ -145,10 +145,10 @@
           "cfi": 1,
           "mbsfn": false,
           "ctrl": false,
-          "drop_db": -0.39,
-          "s0_db": 18.11,
-          "sd_db": 20.79,
-          "nr_ex_db": 0.95
+          "drop_db": 0.05,
+          "s0_db": 11.89,
+          "sd_db": 11.51,
+          "nr_ex_db": 4.02
         },
         {
           "sf": 9,
@@ -156,10 +156,10 @@
           "cfi": 1,
           "mbsfn": false,
           "ctrl": true,
-          "drop_db": -1.02,
-          "s0_db": 12.15,
-          "sd_db": 14.27,
-          "nr_ex_db": -12.5
+          "drop_db": -0.47,
+          "s0_db": 18.33,
+          "sd_db": 22.14,
+          "nr_ex_db": 1.77
         }
       ]
     }
@@ -184,7 +184,7 @@
       "mib": true,
       "pci": 156,
       "beam": 1,
-      "sfn": 510,
+      "sfn": 924,
       "half": 0,
       "k_ssb": 6,
       "c0": 7,
@@ -192,11 +192,11 @@
       "ss0_sym": 0,
       "slot_a": 2,
       "slot_b": 3,
-      "cfo_hz": 5086.3,
-      "cfo_ppm": 2.575,
-      "rsrp_db": -49.43,
-      "sinr_db": 11.7,
-      "pbch_evm_pct": 36.52
+      "cfo_hz": 6541.5,
+      "cfo_ppm": 3.311,
+      "rsrp_db": -46.37,
+      "sinr_db": 13.02,
+      "pbch_evm_pct": 28.42
     },
     "coex": {
       "both_mib": false,
@@ -338,16 +338,16 @@
       "ok": true,
       "mib": true,
       "pci": 156,
-      "sfn": 699,
-      "sf": 5,
+      "sfn": 578,
+      "sf": 0,
       "nprb": 75,
       "ports": 2,
-      "cfo_hz": 228.9
+      "cfo_hz": 173.5
     },
     "nr": {
       "ok": true,
       "mib": false,
-      "pci": 175,
+      "pci": 618,
       "beam": 3,
       "sfn": 0,
       "half": 0,
@@ -357,8 +357,8 @@
       "ss0_sym": 0,
       "slot_a": 0,
       "slot_b": 0,
-      "cfo_hz": -29464.1,
-      "cfo_ppm": -15.204,
+      "cfo_hz": 31360.9,
+      "cfo_ppm": 16.182,
       "rsrp_db": 0.0,
       "sinr_db": 0.0,
       "pbch_evm_pct": 0.0
@@ -367,8 +367,8 @@
       "both_mib": false,
       "half_match": false,
       "sfn_delta": 0,
-      "d_cfo_hz": -29714.1,
-      "d_cfo_ppm": -15.3363,
+      "d_cfo_hz": 31187.4,
+      "d_cfo_ppm": 16.0967,
       "d_frame_us": 0.0,
       "shared_clk": false,
       "aligned": false,
@@ -378,41 +378,41 @@
       "valid_mask": 1023,
       "mask": 0,
       "count": 0,
-      "ctrl_max_drop_db": 0.17,
+      "ctrl_max_drop_db": 0.4,
       "min_drop_db": 0.0,
       "sfs": [
         {
           "sf": 0,
           "ok": true,
-          "cfi": 2,
+          "cfi": 1,
           "mbsfn": false,
           "ctrl": true,
-          "drop_db": -0.25,
-          "s0_db": 11.82,
-          "sd_db": 11.96,
-          "nr_ex_db": 5.13
+          "drop_db": 0.05,
+          "s0_db": 12.12,
+          "sd_db": 19.26,
+          "nr_ex_db": 11.57
         },
         {
           "sf": 1,
           "ok": true,
-          "cfi": 3,
+          "cfi": 1,
           "mbsfn": false,
           "ctrl": false,
-          "drop_db": 0.25,
-          "s0_db": 16.43,
-          "sd_db": 17.33,
-          "nr_ex_db": 0.63
+          "drop_db": 0.02,
+          "s0_db": 15.93,
+          "sd_db": 20.39,
+          "nr_ex_db": -15.57
         },
         {
           "sf": 2,
           "ok": true,
-          "cfi": 1,
+          "cfi": 2,
           "mbsfn": false,
           "ctrl": false,
-          "drop_db": 0.2,
-          "s0_db": 13.19,
-          "sd_db": 17.2,
-          "nr_ex_db": 1.08
+          "drop_db": 0.07,
+          "s0_db": 12.71,
+          "sd_db": 18.6,
+          "nr_ex_db": 0.29
         },
         {
           "sf": 3,
@@ -420,10 +420,10 @@
           "cfi": 2,
           "mbsfn": false,
           "ctrl": false,
-          "drop_db": -0.12,
-          "s0_db": 16.01,
-          "sd_db": 20.11,
-          "nr_ex_db": 1.27
+          "drop_db": 0.08,
+          "s0_db": 18.78,
+          "sd_db": 17.29,
+          "nr_ex_db": 1.7
         },
         {
           "sf": 4,
@@ -431,10 +431,10 @@
           "cfi": 1,
           "mbsfn": false,
           "ctrl": true,
-          "drop_db": 0.17,
-          "s0_db": 16.73,
-          "sd_db": 18.17,
-          "nr_ex_db": 0.82
+          "drop_db": 0.21,
+          "s0_db": 13.82,
+          "sd_db": 14.47,
+          "nr_ex_db": 1.28
         },
         {
           "sf": 5,
@@ -442,31 +442,31 @@
           "cfi": 3,
           "mbsfn": false,
           "ctrl": true,
-          "drop_db": 0.17,
-          "s0_db": 12.41,
-          "sd_db": 17.5,
-          "nr_ex_db": -1.8
+          "drop_db": 0.04,
+          "s0_db": 19.19,
+          "sd_db": 20.76,
+          "nr_ex_db": 4.27
         },
         {
           "sf": 6,
           "ok": true,
-          "cfi": 3,
+          "cfi": 1,
           "mbsfn": false,
           "ctrl": false,
-          "drop_db": -0.01,
-          "s0_db": 18.63,
-          "sd_db": 21.15,
-          "nr_ex_db": -11.16
+          "drop_db": -0.06,
+          "s0_db": 17.33,
+          "sd_db": 17.24,
+          "nr_ex_db": -11.27
         },
         {
           "sf": 7,
           "ok": true,
-          "cfi": 3,
+          "cfi": 2,
           "mbsfn": false,
           "ctrl": false,
-          "drop_db": 0.09,
-          "s0_db": 14.12,
-          "sd_db": 14.25,
+          "drop_db": -0.05,
+          "s0_db": 16.88,
+          "sd_db": 20.75,
           "nr_ex_db": 0.83
         },
         {
@@ -475,10 +475,10 @@
           "cfi": 1,
           "mbsfn": false,
           "ctrl": false,
-          "drop_db": -0.01,
-          "s0_db": 12.8,
-          "sd_db": 20.71,
-          "nr_ex_db": 0.86
+          "drop_db": -0.03,
+          "s0_db": 15.54,
+          "sd_db": 15.95,
+          "nr_ex_db": -10.21
         },
         {
           "sf": 9,
@@ -486,10 +486,10 @@
           "cfi": 1,
           "mbsfn": false,
           "ctrl": true,
-          "drop_db": -0.06,
-          "s0_db": 19.15,
-          "sd_db": 20.38,
-          "nr_ex_db": 1.13
+          "drop_db": 0.4,
+          "s0_db": 11.83,
+          "sd_db": 15.88,
+          "nr_ex_db": 1.7
         }
       ]
     }
@@ -510,23 +510,23 @@
       "cfo_hz": 0.0
     },
     "nr": {
-      "ok": true,
-      "mib": true,
-      "pci": 874,
+      "ok": false,
+      "mib": false,
+      "pci": 0,
       "beam": 0,
-      "sfn": 216,
+      "sfn": 0,
       "half": 0,
-      "k_ssb": 6,
-      "c0": 6,
-      "ss0": 4,
+      "k_ssb": 0,
+      "c0": 0,
+      "ss0": 0,
       "ss0_sym": 0,
-      "slot_a": 5,
-      "slot_b": 6,
-      "cfo_hz": 7812.5,
-      "cfo_ppm": 3.593,
-      "rsrp_db": -69.5,
-      "sinr_db": -0.24,
-      "pbch_evm_pct": 95.25
+      "slot_a": 0,
+      "slot_b": 0,
+      "cfo_hz": 0.0,
+      "cfo_ppm": 0.0,
+      "rsrp_db": 0.0,
+      "sinr_db": 0.0,
+      "pbch_evm_pct": 0.0
     },
     "coex": {
       "both_mib": false,

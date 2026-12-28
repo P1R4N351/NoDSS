@@ -169,23 +169,31 @@ static void probe_coexist_16m(app_ctx_t *ctx, const dss_target_t *tgt,
 	nodss_coexist_t cand;
 	bool have_any = false;
 	ctx->sum->coexist.lte = *locked_lte;
-	uint64_t target = advance_cyc(*sf0_cyc, fcyc, 480000ULL);
-	for (int i = 0; i < 10; i++) {
-		const bool sf5 = (i >= 8);
+	for (int i = 0; i < 12; i++) {
+		uint64_t target = advance_cyc(*sf0_cyc, fcyc, 480000ULL);
+		const uint64_t k_frames = (target >= *sf0_cyc) ? ((target - *sf0_cyc + fcyc / 2ULL) / fcyc) : 0ULL;
+		const int want_odd = (i >= 8 && i < 10) ? 1 : 0;
+		if ((((uint64_t)locked_lte->sfn + k_frames) & 1ULL) != (uint64_t)want_odd) {
+			target += fcyc;
+		}
+		const bool sf5 = (i >= 10);
 		const uint64_t cap_at = (sf5 ? (target + fcyc / 2ULL) : target) - 12000ULL;
 		wait_until_near(cap_at);
 		uint64_t t0 = 0ULL;
 		if (capture_span(ESP_SDR_RATE_16MSPS, cap_at, APP_WAIT_US, ctx->words, &t0) == 0) {
 			(void)nodss_coexist_16m(ctx->words, (int)ESP_SDR_RX_SPAN_MAX,
 						tgt->carrier_khz, tgt->nr_off_hz, ctx->ws, &cand);
-			sdr_console_printf("[NODSS] COEX i=%d sf5=%d lte_mib=%d nr=%d/%d pci=%d beam=%d pss=%.3f d_us=%.3f d_ppm=%.4f\n",
-					   i, sf5 ? 1 : 0, cand.lte.mib_ok ? 1 : 0,
-					   cand.nr.ok ? 1 : 0, cand.nr.mib_ok ? 1 : 0,
+			sdr_console_printf("[NODSS] COEX i=%d sf5=%d sfn=%d lte_mib=%d lcfo=%.1f nr=%d/%d ncfo=%.1f dmrs_res=%.1f lo_res=%ld pci=%d beam=%d pss=%.3f d_us=%.3f d_ppm=%.4f\n",
+					   i, sf5 ? 1 : 0, cand.lte.sfn, cand.lte.mib_ok ? 1 : 0, (double)cand.lte.cfo_hz,
+					   cand.nr.ok ? 1 : 0, cand.nr.mib_ok ? 1 : 0, (double)cand.nr.cfo_hz,
+					   (double)cand.nr.dmrs_cfo_res_hz, (long)-esp_sdr_get_lo_residual_hz(),
 					   cand.nr.pci, cand.nr.ssb_idx, cand.nr.pss_metric,
 					   cand.delta_frame_us, cand.delta_cfo_ppm);
 			if (cand.both_mib_ok) {
 				ctx->sum->coexist = cand;
-				*sf0_cyc = target;
+				if (!sf5) {
+					*sf0_cyc = (uint64_t)((int64_t)t0 + llround(cand.lte.sf_start_16m * 15.0));
+				}
 				return;
 			}
 			if (!have_any || (cand.nr.mib_ok && !ctx->sum->coexist.nr.mib_ok) ||
@@ -197,7 +205,6 @@ static void probe_coexist_16m(app_ctx_t *ctx, const dss_target_t *tgt,
 		} else {
 			sdr_console_printf("[NODSS] COEX i=%d cap_fail\n", i);
 		}
-		target += fcyc;
 	}
 }
 
@@ -208,7 +215,7 @@ static void probe_nr_direct_16m(app_ctx_t *ctx, const dss_target_t *tgt, bool ke
 	const int gain = lock_gain(nr_khz, ESP_SDR_RX_LPF_AUTO, ESP_SDR_RATE_16MSPS);
 	nodss_nr_vsa_t best;
 	memset(&best, 0, sizeof(best));
-	for (int i = 0; i < 12; i++) {
+	for (int i = 0; i < 16; i++) {
 		uint64_t t0 = 0ULL;
 		if (capture_span(ESP_SDR_RATE_16MSPS, 0ULL, 0U, ctx->words, &t0) == 0) {
 			nodss_nr_vsa_t nr;
@@ -221,9 +228,10 @@ static void probe_nr_direct_16m(app_ctx_t *ctx, const dss_target_t *tgt, bool ke
 		}
 		vTaskDelay(pdMS_TO_TICKS(2));
 	}
-	sdr_console_printf("[NODSS] NR_DIRECT f=%lu g=%d ok=%d mib=%d pci=%d beam=%d sfn=%d ss0=%d evm=%.2f sinr=%.2f\n",
+	sdr_console_printf("[NODSS] NR_DIRECT f=%lu g=%d ok=%d mib=%d pci=%d beam=%d sfn=%d ss0=%d evm=%.2f sinr=%.2f cfo=%.1f dmrs_res=%.1f lo_res=%ld\n",
 			   (unsigned long)nr_khz, gain, best.ok ? 1 : 0, best.mib_ok ? 1 : 0,
-			   best.pci, best.ssb_idx, best.sfn, best.ss0, best.pbch_evm_pct, best.ss_sinr_db);
+			   best.pci, best.ssb_idx, best.sfn, best.ss0, best.pbch_evm_pct, best.ss_sinr_db,
+			   (double)best.cfo_hz, (double)best.dmrs_cfo_res_hz, (long)-esp_sdr_get_lo_residual_hz());
 	if (best.mib_ok || (best.ok && !ctx->sum->coexist.nr.ok)) {
 		ctx->sum->coexist.nr = best;
 		ctx->sum->coexist.both_mib_ok = false; /* keep joint flag strict */
@@ -317,6 +325,8 @@ void app_main(void)
 		return;
 	}
 	nodss_ws_init(ctx.ws);
+	(void)esp_sdr_set_freq_khz(2120000U);
+	vTaskDelay(pdMS_TO_TICKS(3000));
 	sdr_console_printf("[NODSS] v" NODSS_VERSION " receive-only DSS analyzer ready\n");
 	for (int i = 0; i < 4; i++) {
 		run_dss_target(&ctx, &g_targets[i]);

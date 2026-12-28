@@ -462,6 +462,18 @@ static void compute_pbch_vsa(const nodss_ws_t *ws, int n_re, float h_pow, float 
 	}
 }
 
+static float nr_dmrs_cfo_res(const float r0[60], const float i0[60],
+			     const float r2[60], const float i2[60])
+{
+	const float sym_step = (1600.0f / 3.0f) * (1.0f + 144.0f / 2048.0f);
+	float cr = 0.0f, ci = 0.0f;
+	for (int p = 0; p < 60; p++) {
+		cr += r2[p] * r0[p] + i2[p] * i0[p];
+		ci += i2[p] * r0[p] - r2[p] * i0[p];
+	}
+	return atan2f(ci, cr) * (8000000.0f / (ND_TWO_PI * 2.0f * sym_step));
+}
+
 static bool try_pbch_hyp(nodss_ws_t *ws, int hyp, nodss_nr_vsa_t *out)
 {
 	const int id = out->pci, v = id % 4;
@@ -474,7 +486,9 @@ static bool try_pbch_hyp(nodss_ws_t *ws, int hyp, nodss_nr_vsa_t *out)
 	novsa_gold_init((uint32_t)((((hyp + 1) * (id / 4 + 1)) << 11) + ((hyp + 1) << 6) + v), &dx1, &dx2);
 	novsa_gold_init((uint32_t)id, &sx1, &sx2);
 	nr_gold_adv(&sx1, &sx2, (hyp & 3) * NODSS_NR_PBCH_E);
-	float h_sum = 0.0f, d_diff = 0.0f;
+	float h_sum = 0.0f, d_diff = 0.0f, d0r[60], d0i[60];
+	memset(d0r, 0, sizeof(d0r));
+	memset(d0i, 0, sizeof(d0i));
 	int n_h = 0, n_diff = 0, n_re = 0, e = 0;
 	for (int sym = 0; sym < 3; sym++) {
 		const float *row = ws->nr_ssb_y + sym * 2 * NODSS_NR_SSB_TONES;
@@ -489,6 +503,7 @@ static bool try_pbch_hyp(nodss_ws_t *ws, int hyp, nodss_nr_vsa_t *out)
 			const float hr = row[2 * k] * pr + row[2 * k + 1] * pi;
 			const float hi = row[2 * k + 1] * pr - row[2 * k] * pi;
 			ws->nr_dmrs_hr[p] = hr; ws->nr_dmrs_hi[p] = hi;
+			if (sym == 0) { d0r[p] = hr; d0i[p] = hi; }
 			valid[p] = 1U;
 			h_sum += hr * hr + hi * hi; n_h++;
 			if (prev_p >= 0 && prev_p == p - 1) {
@@ -514,8 +529,26 @@ static bool try_pbch_hyp(nodss_ws_t *ws, int hyp, nodss_nr_vsa_t *out)
 	uint8_t c[NODSS_NR_PBCH_K];
 	pbch_polar_sc(llr, c, sc_llr, psum, is_info);
 	if (!pbch_unpack_mib(c, hyp >> 2, out)) return false;
+	out->dmrs_cfo_res_hz = nr_dmrs_cfo_res(d0r, d0i, ws->nr_dmrs_hr, ws->nr_dmrs_hi);
 	compute_pbch_vsa(ws, n_re, (n_h > 0) ? (h_sum / (float)n_h) : 0.0f, d_diff, n_diff, out);
 	return true;
+}
+
+static float nr_sss_cfo_corr(const nodss_ws_t *ws, const float *h, const float *sy,
+			     int nid2, int pci, float sym_step)
+{
+	const int m0 = 15 * (pci / 336) + 5 * nid2;
+	const int m1 = (pci / 3) % 112;
+	float cr = 0.0f, ci = 0.0f;
+	for (int k = 0; k < 127; k++) {
+		const float pv = (float)ws->nr_pss_x0[(k + 43 * nid2) % 127];
+		const float sv = (float)(ws->nr_sss_x0[(k + m0) % 127] * ws->nr_sss_x1[(k + m1) % 127]);
+		const float ar = pv * h[2 * k], ai = pv * h[2 * k + 1];
+		const float br = sv * sy[2 * k], bi = sv * sy[2 * k + 1];
+		cr += br * ar + bi * ai;
+		ci += bi * ar - br * ai;
+	}
+	return atan2f(ci, cr) * (8000000.0f / (ND_TWO_PI * 2.0f * sym_step));
 }
 
 static bool nr_identify_sss(nodss_ws_t *ws, const float *x, int nid2, float t0,
@@ -526,7 +559,7 @@ static bool nr_identify_sss(nodss_ws_t *ws, const float *x, int nid2, float t0,
 	float *sy = ws->nr_ssb_y;
 	ssb_dft(x, t0, -64, 127, h);
 	ssb_dft(x, t0 + 2.0f * sym_step, -64, 127, sy);
-	float e = 0.0f, cr_ps = 0.0f, ci_ps = 0.0f;
+	float e = 0.0f;
 	for (int k = 0; k < 127; k++) {
 		float re = 0.0f, im = 0.0f;
 		for (int j = (k < 8 ? 0 : k - 8); j <= k + 8 && j < 127; j++) {
@@ -547,13 +580,11 @@ static bool nr_identify_sss(nodss_ws_t *ws, const float *x, int nid2, float t0,
 		}
 		const float v = (re * re + im * im) / (127.0f * e + 1e-9f);
 		if (v > out->sss_metric) {
-			second = out->sss_metric; out->sss_metric = v;
-			out->pci = id; cr_ps = re; ci_ps = im;
+			second = out->sss_metric; out->sss_metric = v; out->pci = id;
 		} else if (v > second) { second = v; }
 	}
 	if (out->sss_metric < 0.08f || out->sss_metric < 1.3f * second) return false;
-	const float dphi = atan2f(ci_ps, cr_ps);
-	*cfo_corr_hz = dphi * (8000000.0f / (ND_TWO_PI * 2.0f * sym_step));
+	*cfo_corr_hz = nr_sss_cfo_corr(ws, h, sy, nid2, out->pci, sym_step);
 	out->nid1 = out->pci / 3;
 	out->nid2 = nid2;
 	out->ok = true;
