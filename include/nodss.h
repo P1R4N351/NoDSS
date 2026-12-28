@@ -83,6 +83,7 @@ typedef struct {
 	bool    cfi_ok;
 	bool    fdd_ctrl_sf;       /* sf in {0, 4, 5, 9} */
 	bool    is_mbsfn;          /* non-ctrl sf with CRS blanking in l=4,7,11 */
+	double  sym0_pos_40m;      /* refined LTE sym 0 start in 40 MS/s samples */
 	float   crs_pwr_sym0;
 	float   crs_pwr_data;
 	float   crs_sinr_sym0_db;

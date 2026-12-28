@@ -28,7 +28,13 @@ int nodss_coexist_16m(const uint32_t *words, int n_words, uint32_t carrier_khz,
 	if (novsa_sync_16m(words, n_words, &ws->lte_ws, &out->lte) == 0) {
 		(void)novsa_decode_mib_16m(words, n_words, &ws->lte_ws, &out->lte, out->lte.sf_start_16m);
 	}
-	(void)nodss_nr_vsa_16m(words, n_words, nr_off_hz, carrier_khz, ws, &out->nr);
+	const float lte_cfo = out->lte.ok ? out->lte.cfo_hz : 0.0f;
+	(void)nodss_nr_vsa_16m(words, n_words, nr_off_hz + lte_cfo, carrier_khz, ws, &out->nr);
+	if (out->lte.ok && out->nr.ok) {
+		out->nr.cfo_hz += lte_cfo;
+		const double fnr = (double)carrier_khz * 1000.0 + (double)nr_off_hz;
+		out->nr.cfo_ppm = (fnr > 1.0) ? (float)((double)out->nr.cfo_hz * 1.0e6 / fnr) : 0.0f;
+	}
 	out->both_mib_ok = (out->lte.mib_ok && out->nr.mib_ok);
 	if (!out->lte.ok || !out->nr.ok) return -1;
 	out->delta_cfo_hz = out->nr.cfo_hz - out->lte.cfo_hz;
@@ -122,6 +128,7 @@ int nodss_analyze_sf_40m(nodss_ws_t *ws, const int16_t *iq40, int n_samp,
 	if (novsa_extract_grid_and_crs(&ws->lte_ws, iq40, n_samp, lte, sf, lead_40m, &sf_res) != 0) {
 		return -1;
 	}
+	out->sym0_pos_40m = sf_res.sym0_pos_40m;
 	novsa_analyze_ctrl(&ws->lte_ws, lte, sf, &sf_res);
 	out->cfi = (int)sf_res.ctrl.cfi;
 	out->cfi_ok = sf_res.ctrl.ok;
