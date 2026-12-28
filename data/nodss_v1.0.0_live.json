@@ -1,0 +1,497 @@
+[
+  {
+    "v": "1.0.0",
+    "rx_only": true,
+    "carrier_khz": 2120000,
+    "nr_off_hz": 450000.0,
+    "lte": {
+      "ok": false,
+      "mib": false,
+      "pci": 0,
+      "sfn": 0,
+      "sf": 0,
+      "nprb": 0,
+      "ports": 0,
+      "cfo_hz": 0.0
+    },
+    "nr": {
+      "ok": false,
+      "mib": false,
+      "pci": 0,
+      "beam": 0,
+      "sfn": 0,
+      "half": 0,
+      "k_ssb": 0,
+      "c0": 0,
+      "ss0": 0,
+      "ss0_sym": 0,
+      "slot_a": 0,
+      "slot_b": 0,
+      "cfo_hz": 0.0,
+      "cfo_ppm": 0.0,
+      "rsrp_db": 0.0,
+      "sinr_db": 0.0,
+      "pbch_evm_pct": 0.0
+    },
+    "coex": {
+      "both_mib": false,
+      "half_match": false,
+      "sfn_delta": 0,
+      "d_cfo_hz": 0.0,
+      "d_cfo_ppm": 0.0,
+      "d_frame_us": 0.0,
+      "shared_clk": false,
+      "aligned": false,
+      "dss": false
+    },
+    "mbsfn": {
+      "valid_mask": 0,
+      "mask": 0,
+      "count": 0,
+      "ctrl_max_drop_db": 0.0,
+      "min_drop_db": 0.0,
+      "sfs": [
+        {
+          "sf": 0,
+          "ok": false,
+          "cfi": 0,
+          "mbsfn": false,
+          "ctrl": false,
+          "drop_db": 0.0,
+          "s0_db": 0.0,
+          "sd_db": 0.0,
+          "nr_ex_db": 0.0
+        },
+        {
+          "sf": 1,
+          "ok": false,
+          "cfi": 0,
+          "mbsfn": false,
+          "ctrl": false,
+          "drop_db": 0.0,
+          "s0_db": 0.0,
+          "sd_db": 0.0,
+          "nr_ex_db": 0.0
+        },
+        {
+          "sf": 2,
+          "ok": false,
+          "cfi": 0,
+          "mbsfn": false,
+          "ctrl": false,
+          "drop_db": 0.0,
+          "s0_db": 0.0,
+          "sd_db": 0.0,
+          "nr_ex_db": 0.0
+        },
+        {
+          "sf": 3,
+          "ok": false,
+          "cfi": 0,
+          "mbsfn": false,
+          "ctrl": false,
+          "drop_db": 0.0,
+          "s0_db": 0.0,
+          "sd_db": 0.0,
+          "nr_ex_db": 0.0
+        },
+        {
+          "sf": 4,
+          "ok": false,
+          "cfi": 0,
+          "mbsfn": false,
+          "ctrl": false,
+          "drop_db": 0.0,
+          "s0_db": 0.0,
+          "sd_db": 0.0,
+          "nr_ex_db": 0.0
+        },
+        {
+          "sf": 5,
+          "ok": false,
+          "cfi": 0,
+          "mbsfn": false,
+          "ctrl": false,
+          "drop_db": 0.0,
+          "s0_db": 0.0,
+          "sd_db": 0.0,
+          "nr_ex_db": 0.0
+        },
+        {
+          "sf": 6,
+          "ok": false,
+          "cfi": 0,
+          "mbsfn": false,
+          "ctrl": false,
+          "drop_db": 0.0,
+          "s0_db": 0.0,
+          "sd_db": 0.0,
+          "nr_ex_db": 0.0
+        },
+        {
+          "sf": 7,
+          "ok": false,
+          "cfi": 0,
+          "mbsfn": false,
+          "ctrl": false,
+          "drop_db": 0.0,
+          "s0_db": 0.0,
+          "sd_db": 0.0,
+          "nr_ex_db": 0.0
+        },
+        {
+          "sf": 8,
+          "ok": false,
+          "cfi": 0,
+          "mbsfn": false,
+          "ctrl": false,
+          "drop_db": 0.0,
+          "s0_db": 0.0,
+          "sd_db": 0.0,
+          "nr_ex_db": 0.0
+        },
+        {
+          "sf": 9,
+          "ok": false,
+          "cfi": 0,
+          "mbsfn": false,
+          "ctrl": false,
+          "drop_db": 0.0,
+          "s0_db": 0.0,
+          "sd_db": 0.0,
+          "nr_ex_db": 0.0
+        }
+      ]
+    }
+  },
+  {
+    "v": "1.0.0",
+    "rx_only": true,
+    "carrier_khz": 1975000,
+    "nr_off_hz": 450000.0,
+    "lte": {
+      "ok": false,
+      "mib": false,
+      "pci": 0,
+      "sfn": 0,
+      "sf": 0,
+      "nprb": 0,
+      "ports": 0,
+      "cfo_hz": 0.0
+    },
+    "nr": {
+      "ok": false,
+      "mib": false,
+      "pci": 0,
+      "beam": 0,
+      "sfn": 0,
+      "half": 0,
+      "k_ssb": 0,
+      "c0": 0,
+      "ss0": 0,
+      "ss0_sym": 0,
+      "slot_a": 0,
+      "slot_b": 0,
+      "cfo_hz": 0.0,
+      "cfo_ppm": 0.0,
+      "rsrp_db": 0.0,
+      "sinr_db": 0.0,
+      "pbch_evm_pct": 0.0
+    },
+    "coex": {
+      "both_mib": false,
+      "half_match": false,
+      "sfn_delta": 0,
+      "d_cfo_hz": 0.0,
+      "d_cfo_ppm": 0.0,
+      "d_frame_us": 0.0,
+      "shared_clk": false,
+      "aligned": false,
+      "dss": false
+    },
+    "mbsfn": {
+      "valid_mask": 0,
+      "mask": 0,
+      "count": 0,
+      "ctrl_max_drop_db": 0.0,
+      "min_drop_db": 0.0,
+      "sfs": [
+        {
+          "sf": 0,
+          "ok": false,
+          "cfi": 0,
+          "mbsfn": false,
+          "ctrl": false,
+          "drop_db": 0.0,
+          "s0_db": 0.0,
+          "sd_db": 0.0,
+          "nr_ex_db": 0.0
+        },
+        {
+          "sf": 1,
+          "ok": false,
+          "cfi": 0,
+          "mbsfn": false,
+          "ctrl": false,
+          "drop_db": 0.0,
+          "s0_db": 0.0,
+          "sd_db": 0.0,
+          "nr_ex_db": 0.0
+        },
+        {
+          "sf": 2,
+          "ok": false,
+          "cfi": 0,
+          "mbsfn": false,
+          "ctrl": false,
+          "drop_db": 0.0,
+          "s0_db": 0.0,
+          "sd_db": 0.0,
+          "nr_ex_db": 0.0
+        },
+        {
+          "sf": 3,
+          "ok": false,
+          "cfi": 0,
+          "mbsfn": false,
+          "ctrl": false,
+          "drop_db": 0.0,
+          "s0_db": 0.0,
+          "sd_db": 0.0,
+          "nr_ex_db": 0.0
+        },
+        {
+          "sf": 4,
+          "ok": false,
+          "cfi": 0,
+          "mbsfn": false,
+          "ctrl": false,
+          "drop_db": 0.0,
+          "s0_db": 0.0,
+          "sd_db": 0.0,
+          "nr_ex_db": 0.0
+        },
+        {
+          "sf": 5,
+          "ok": false,
+          "cfi": 0,
+          "mbsfn": false,
+          "ctrl": false,
+          "drop_db": 0.0,
+          "s0_db": 0.0,
+          "sd_db": 0.0,
+          "nr_ex_db": 0.0
+        },
+        {
+          "sf": 6,
+          "ok": false,
+          "cfi": 0,
+          "mbsfn": false,
+          "ctrl": false,
+          "drop_db": 0.0,
+          "s0_db": 0.0,
+          "sd_db": 0.0,
+          "nr_ex_db": 0.0
+        },
+        {
+          "sf": 7,
+          "ok": false,
+          "cfi": 0,
+          "mbsfn": false,
+          "ctrl": false,
+          "drop_db": 0.0,
+          "s0_db": 0.0,
+          "sd_db": 0.0,
+          "nr_ex_db": 0.0
+        },
+        {
+          "sf": 8,
+          "ok": false,
+          "cfi": 0,
+          "mbsfn": false,
+          "ctrl": false,
+          "drop_db": 0.0,
+          "s0_db": 0.0,
+          "sd_db": 0.0,
+          "nr_ex_db": 0.0
+        },
+        {
+          "sf": 9,
+          "ok": false,
+          "cfi": 0,
+          "mbsfn": false,
+          "ctrl": false,
+          "drop_db": 0.0,
+          "s0_db": 0.0,
+          "sd_db": 0.0,
+          "nr_ex_db": 0.0
+        }
+      ]
+    }
+  },
+  {
+    "v": "1.0.0",
+    "rx_only": true,
+    "carrier_khz": 1937500,
+    "nr_off_hz": 450000.0,
+    "lte": {
+      "ok": true,
+      "mib": true,
+      "pci": 156,
+      "sfn": 370,
+      "sf": 0,
+      "nprb": 75,
+      "ports": 2,
+      "cfo_hz": -18.0
+    },
+    "nr": {
+      "ok": false,
+      "mib": false,
+      "pci": 0,
+      "beam": 0,
+      "sfn": 0,
+      "half": 0,
+      "k_ssb": 0,
+      "c0": 0,
+      "ss0": 0,
+      "ss0_sym": 0,
+      "slot_a": 0,
+      "slot_b": 0,
+      "cfo_hz": 0.0,
+      "cfo_ppm": 0.0,
+      "rsrp_db": 0.0,
+      "sinr_db": 0.0,
+      "pbch_evm_pct": 0.0
+    },
+    "coex": {
+      "both_mib": false,
+      "half_match": false,
+      "sfn_delta": 0,
+      "d_cfo_hz": 0.0,
+      "d_cfo_ppm": 0.0,
+      "d_frame_us": 0.0,
+      "shared_clk": false,
+      "aligned": false,
+      "dss": false
+    },
+    "mbsfn": {
+      "valid_mask": 136,
+      "mask": 0,
+      "count": 0,
+      "ctrl_max_drop_db": 0.0,
+      "min_drop_db": 0.0,
+      "sfs": [
+        {
+          "sf": 0,
+          "ok": false,
+          "cfi": 0,
+          "mbsfn": false,
+          "ctrl": false,
+          "drop_db": 0.0,
+          "s0_db": 0.0,
+          "sd_db": 0.0,
+          "nr_ex_db": 0.0
+        },
+        {
+          "sf": 1,
+          "ok": false,
+          "cfi": 0,
+          "mbsfn": false,
+          "ctrl": false,
+          "drop_db": 0.0,
+          "s0_db": 0.0,
+          "sd_db": 0.0,
+          "nr_ex_db": 0.0
+        },
+        {
+          "sf": 2,
+          "ok": false,
+          "cfi": 0,
+          "mbsfn": false,
+          "ctrl": false,
+          "drop_db": 0.0,
+          "s0_db": 0.0,
+          "sd_db": 0.0,
+          "nr_ex_db": 0.0
+        },
+        {
+          "sf": 3,
+          "ok": true,
+          "cfi": 1,
+          "mbsfn": false,
+          "ctrl": false,
+          "drop_db": 0.12,
+          "s0_db": 12.03,
+          "sd_db": 16.25,
+          "nr_ex_db": 4.78
+        },
+        {
+          "sf": 4,
+          "ok": false,
+          "cfi": 0,
+          "mbsfn": false,
+          "ctrl": false,
+          "drop_db": 0.0,
+          "s0_db": 0.0,
+          "sd_db": 0.0,
+          "nr_ex_db": 0.0
+        },
+        {
+          "sf": 5,
+          "ok": false,
+          "cfi": 0,
+          "mbsfn": false,
+          "ctrl": false,
+          "drop_db": 0.0,
+          "s0_db": 0.0,
+          "sd_db": 0.0,
+          "nr_ex_db": 0.0
+        },
+        {
+          "sf": 6,
+          "ok": false,
+          "cfi": 0,
+          "mbsfn": false,
+          "ctrl": false,
+          "drop_db": 0.0,
+          "s0_db": 0.0,
+          "sd_db": 0.0,
+          "nr_ex_db": 0.0
+        },
+        {
+          "sf": 7,
+          "ok": true,
+          "cfi": 1,
+          "mbsfn": false,
+          "ctrl": false,
+          "drop_db": 0.15,
+          "s0_db": 13.9,
+          "sd_db": 6.42,
+          "nr_ex_db": -0.45
+        },
+        {
+          "sf": 8,
+          "ok": false,
+          "cfi": 0,
+          "mbsfn": false,
+          "ctrl": false,
+          "drop_db": 0.0,
+          "s0_db": 0.0,
+          "sd_db": 0.0,
+          "nr_ex_db": 0.0
+        },
+        {
+          "sf": 9,
+          "ok": false,
+          "cfi": 0,
+          "mbsfn": false,
+          "ctrl": false,
+          "drop_db": 0.0,
+          "s0_db": 0.0,
+          "sd_db": 0.0,
+          "nr_ex_db": 0.0
+        }
+      ]
+    }
+  }
+]
