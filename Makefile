@@ -22,6 +22,13 @@ build/nodss_verify_asan: $(SRCS) tools/nodss_verify.c include/novsa.h include/no
 	@mkdir -p build
 	$(CC) $(CFLAGS) $(ASAN_FLAGS) $(SRCS) tools/nodss_verify.c -o build/nodss_verify_asan $(LIB)
 
+build/json_contract: $(OBJS) tests/json_contract.c
+	$(CC) $(CFLAGS) $(OBJS) tests/json_contract.c -o $@ $(LIB)
+
+build/json_contract_asan: $(SRCS) tests/json_contract.c include/nodss.h
+	@mkdir -p build
+	$(CC) $(CFLAGS) $(ASAN_FLAGS) $(SRCS) tests/json_contract.c -o $@ $(LIB)
+
 p10:
 	@python3 -c 'import glob,re,sys; bad=0; wh=0; ml=0; files=sorted(glob.glob("src/*.c")); \
 	[None for f in files for lines in [open(f).read().splitlines()] for st in [[k for k,l in enumerate(lines) if l=="{"]] for en in [[k for k,l in enumerate(lines) if l=="}"]] for s in st for e in [next((x for x in en if x>s), s)] if (e-s+1>60 and (print(f"P10_LONG_FN {f}:{s+1}: {e-s+1} lines") or True))]; \
@@ -33,11 +40,13 @@ p10:
 bss: $(OBJS)
 	@size $(OBJS)
 
-test: build/nodss_verify p10 bss
+test: build/nodss_verify build/json_contract p10 bss
 	python3 tests/independent_3gpp_ref.py ./build/nodss_verify
+	./build/json_contract
 
-asan: build/nodss_verify_asan
+asan: build/nodss_verify_asan build/json_contract_asan
 	python3 tests/independent_3gpp_ref.py ./build/nodss_verify_asan
+	./build/json_contract_asan
 
 clean:
 	rm -rf build

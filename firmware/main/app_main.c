@@ -299,8 +299,11 @@ static void run_dss_target(app_ctx_t *ctx, const dss_target_t *tgt)
 	}
 	nodss_summarize_frame(ctx->sum);
 	char json[3072];
-	(void)nodss_format_json(ctx->sum, json, (int)sizeof(json));
-	sdr_console_printf("NODSS_JSON=%s\n", json);
+	if (nodss_format_json(ctx->sum, json, (int)sizeof(json)) >= 0) {
+		sdr_console_printf("NODSS_JSON=%s\n", json);
+	} else {
+		sdr_console_printf("[NODSS] JSON_ERROR\n");
+	}
 }
 
 void app_main(void)

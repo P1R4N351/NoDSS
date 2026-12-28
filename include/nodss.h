@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
-/* NoDSS v1.0.0: Receive-only single-capture Joint 4G LTE + 5G NR Rel-16 DSS
+/* NoDSS: Receive-only single-capture Joint 4G LTE + 5G NR Rel-16 DSS
  * Coexistence & 5G NR Vector Signal Analyzer for bare ESP32-S3.
  * Zero heap in DSP, 0 B static .bss, zero PII (no PLMN/TAC/CellID/RNTI). */
 #ifndef NODSS_H
@@ -12,7 +12,7 @@ extern "C" {
 #endif
 
 #define NODSS_RX_ONLY        1
-#define NODSS_VERSION        "1.0.0"
+#define NODSS_VERSION        "1.0.1"
 #define NODSS_FS_16M         16000000.0
 #define NODSS_FS_30M         30720000.0
 #define NODSS_FS_40M         40000000.0
@@ -73,7 +73,8 @@ typedef struct {
 	float          delta_frame_us;/* nr - lte wrapped in [-2500, +2500] us */
 	bool           shared_clock;  /* |delta_cfo_ppm| <= 0.15 */
 	bool           frame_aligned; /* |delta_frame_us| <= 2.5 */
-	bool           dss_compatible;/* both MIB + shared_clock + frame_aligned */
+	bool           timing_freq_compatible;
+	bool           dss_compatible;/* timing/frequency plus verified frame identity */
 	bool           mbsfn_expected;/* ss0_ctrl_sym == 2 (Rel-16 DSS hint) */
 } nodss_coexist_t;
 

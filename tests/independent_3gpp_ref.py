@@ -439,6 +439,13 @@ def main() -> int:
         assert abs(d1["coex"]["d_frame_us"] - dt_us) <= 0.35, d1["coex"]
         assert abs(d1["coex"]["d_cfo_ppm"] - 0.02) <= 0.10, d1["coex"]
         assert d1["coex"]["shared_clk"] and d1["coex"]["aligned"] and d1["coex"]["dss"]
+        # Both waveform clocks line up, while the verified frame identities differ.
+        for sfn, half in ((313, 0), (312, 1), (999, 1)):
+            mismatched = synth_nr_ssb_16m(156, sfn, 2, half, 6, 7, 11, 2,
+                                           ssb_pos, nr_off, nr_cfo, 1.35)
+            pack_iq10(lte_iq + mismatched, p1)
+            report = run_cli(exe, ["--coexist16", str(p1), str(f_khz), str(nr_off)])["coex"]
+            assert report["both_mib"] and report["timing_freq_compatible"] and not report["dss"], report
 
         # TEST 2: 5G NR VSA EVM & SINR calibration sweep (30, 22, 15 dB)
         evms = []
@@ -492,11 +499,14 @@ def main() -> int:
         pack_iq10(15.0 * (rng.standard_normal(N_SPAN) + 1j * rng.standard_normal(N_SPAN)), pn)
         dn = run_cli(exe, ["--coexist16", str(pn), str(f_khz), str(nr_off)])
         assert not dn["lte"]["ok"] and not dn["nr"]["ok"], dn
+        assert dn["coex"]["d_cfo_hz"] is None and dn["coex"]["d_frame_us"] is None, dn
+        assert dn["lte"]["pci"] is None and dn["nr"]["pbch_evm_pct"] is None, dn
         # 4b: LTE-only
         pl = tdir / "lte_only.bin"
         pack_iq10(lte_iq + 0.8 * (rng.standard_normal(N_SPAN) + 1j * rng.standard_normal(N_SPAN)), pl)
         dl = run_cli(exe, ["--coexist16", str(pl), str(f_khz), str(nr_off)])
         assert dl["lte"]["mib"] and not dl["nr"]["ok"], dl
+        assert dl["coex"]["sfn_delta"] is None and dl["coex"]["half_match"] is None, dl
         # 4c: Async NR (+1250 us, +3.5 ppm)
         nr_cfo_bad = lte_cfo + (3.5e-6 * f_khz * 1000.0)
         ssb_bad = lte_sf0 + nr_ssb_offset_16m(1) + 1250.0 * 16.0

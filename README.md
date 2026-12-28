@@ -6,6 +6,12 @@ Receive-only, bare-`$5` ESP32-S3 **single-capture Joint 4G LTE + 5G NR Rel-16 Dy
 - **`0 B` `.data` / `0 B` `.bss` (host & Xtensa ESP32-S3):** `nodss_nr_vsa.c.obj = 9,346 B`, `nodss_mbsfn.c.obj = 5,302 B`, `novsa_sync.c.obj = 14,544 B`, caller-allocated `nodss_ws_t`; full firmware `nodss_fw.bin = 278,384 B` (`91%` free, `no_tx.cmake` PASS, SHA-256 `288351d273632f9acf74b6e3502e0489603670a572b70ebc6aa61f4cfb66cdd7`).
 - **Strict privacy invariant:** outputs only PHY-layer metrics (`PCI`, `SFN`, `k_SSB`, `CORESET#0`, `SS0`, `CFO`, `dmrs_cfo_res_hz`, `Δt`, `EVM`, `SINR`, `MBSFN` CRS-blanking drop). Never stores or prints `PLMN`, `MCC/MNC`, `TAC`, `CellID`, or `C-RNTI`.
 
+## v1.0.1 report format
+
+The coexistence report separates the frequency and half-frame timing threshold (`timing_freq_compatible`) from the stricter `dss` flag, which additionally requires both MIBs to decode and agree on the half-frame and SFN. These are receiver comparison flags. Distinct nodes can have different SFN counters. Incomplete or nonfinite measurements are `null`. Compare CFO and timing only when both MIBs validate.
+
+The published v1.0.0 captures below use the older field semantics and are preserved as recorded. See the v1.0.1 release for new verification results.
+
 ## Live Bare `M5StickS3` Proof (`data/nodss_v1.0.0_live.json`)
 
 All captures ran on a bare `M5StickS3` PCB antenna (`no_tx.cmake` PASS, `0` crashes, full `8 MiB` flash restored byte-for-byte after every run).

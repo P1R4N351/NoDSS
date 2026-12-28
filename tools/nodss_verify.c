@@ -47,10 +47,10 @@ static int run_coexist16(int argc, char **argv)
 	(void)nodss_coexist_16m(words, n, carrier_khz, nr_off_hz, ws, &sum->coexist);
 	nodss_summarize_frame(sum);
 	char json[4096];
-	(void)nodss_format_json(sum, json, (int)sizeof(json));
-	puts(json);
+	const int written = nodss_format_json(sum, json, (int)sizeof(json));
+	if (written >= 0) puts(json);
 	free(sum); free(ws); free(words);
-	return 0;
+	return written >= 0 ? 0 : 5;
 }
 
 static int run_sf40(int argc, char **argv)
@@ -79,10 +79,10 @@ static int run_sf40(int argc, char **argv)
 	(void)nodss_analyze_sf_40m(ws, iq, n, &lte, sf, lead_40m, nr_off_hz, &sum->sf[sf & 15]);
 	nodss_summarize_frame(sum);
 	char json[4096];
-	(void)nodss_format_json(sum, json, (int)sizeof(json));
-	puts(json);
+	const int written = nodss_format_json(sum, json, (int)sizeof(json));
+	if (written >= 0) puts(json);
 	free(sum); free(ws); free(iq); free(words);
-	return 0;
+	return written >= 0 ? 0 : 5;
 }
 
 int main(int argc, char **argv)
