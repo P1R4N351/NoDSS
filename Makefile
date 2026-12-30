@@ -50,3 +50,9 @@ asan: build/nodss_verify_asan build/json_contract_asan
 
 clean:
 	rm -rf build
+
+.PHONY: tx_test
+tx_test:
+	$(CC) -std=c11 -O1 -g -Wall -Wextra -Werror -Wpedantic -Wconversion -Wshadow -fsanitize=address,undefined -Iinclude src/softsim_gate.c src/nodss_ul_probe.c tests/test_tx_variant.c -lm -o /tmp/NoDSS_tx_test
+	/tmp/NoDSS_tx_test
+	rm -f /tmp/NoDSS_tx_test
