@@ -12,7 +12,7 @@ extern "C" {
 #endif
 
 #define NODSS_RX_ONLY        1
-#define NODSS_VERSION        "1.0.1"
+#define NODSS_VERSION        "1.0.2"
 #define NODSS_FS_16M         16000000.0
 #define NODSS_FS_30M         30720000.0
 #define NODSS_FS_40M         40000000.0

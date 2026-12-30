@@ -13,10 +13,12 @@
 #include "nodss.h"
 #include "nvs_flash.h"
 #include "sdr_os.h"
+#include "watcher_trial.h"
 
-#define APP_FRAME_CYC 2400000ULL
-#define APP_LEAD_US   40U
-#define APP_WAIT_US   6000U
+#define APP_FRAME_CYC    2400000ULL
+#define APP_LEAD_US      40U
+#define APP_WAIT_US      6000U
+#define APP_FULL_JSON_SZ 24576U
 
 typedef struct {
 	uint32_t carrier_khz;
@@ -35,7 +37,21 @@ typedef struct {
 	nodss_frame_summary_t *sum;
 	uint32_t              *words;
 	int16_t               *iq40;
+	char                  *full_json;
+	size_t                 full_pos;
+	int                    lte_mib_cnt;
+	int                    nr_mib_cnt;
 } app_ctx_t;
+
+#if defined(SDR_BOARD_WATCHER) && SDR_BOARD_WATCHER
+static void jcat(app_ctx_t *ctx, const char *s)
+{
+	if (!ctx || !ctx->full_json || !s || ctx->full_pos + 1U >= APP_FULL_JSON_SZ) return;
+	const size_t rem = APP_FULL_JSON_SZ - ctx->full_pos;
+	const int w = snprintf(ctx->full_json + ctx->full_pos, rem, "%s", s);
+	if (w > 0) ctx->full_pos += ((size_t)w < rem) ? (size_t)w : (rem - 1U);
+}
+#endif
 
 static void *psram_calloc(size_t n, size_t sz)
 {
@@ -276,7 +292,32 @@ static void sweep_mbsfn_40m(app_ctx_t *ctx, const dss_target_t *tgt,
 			   (unsigned long)tgt->carrier_khz, ok_cnt);
 }
 
-static void run_dss_target(app_ctx_t *ctx, const dss_target_t *tgt)
+static bool alloc_ctx(app_ctx_t *ctx)
+{
+	memset(ctx, 0, sizeof(*ctx));
+	ctx->ws = (nodss_ws_t *)psram_calloc(1U, sizeof(*ctx->ws));
+	ctx->sum = (nodss_frame_summary_t *)psram_calloc(1U, sizeof(*ctx->sum));
+	ctx->words = (uint32_t *)psram_calloc(ESP_SDR_RX_SPAN_MAX, sizeof(uint32_t));
+	ctx->iq40 = (int16_t *)psram_calloc(ESP_SDR_RX_SPAN_MAX * 2U, sizeof(int16_t));
+#if defined(SDR_BOARD_WATCHER) && SDR_BOARD_WATCHER
+	ctx->full_json = (char *)psram_calloc(APP_FULL_JSON_SZ, sizeof(char));
+	if (!ctx->full_json) return false;
+#endif
+	return ctx->ws && ctx->sum && ctx->words && ctx->iq40;
+}
+
+static void free_ctx(app_ctx_t *ctx)
+{
+	if (!ctx) return;
+	free(ctx->ws);
+	free(ctx->sum);
+	free(ctx->words);
+	free(ctx->iq40);
+	free(ctx->full_json);
+	memset(ctx, 0, sizeof(*ctx));
+}
+
+static bool run_dss_target(app_ctx_t *ctx, const dss_target_t *tgt, int out_cnt)
 {
 	memset(ctx->sum, 0, sizeof(*ctx->sum));
 	ctx->sum->coexist.carrier_khz = tgt->carrier_khz;
@@ -298,41 +339,79 @@ static void run_dss_target(app_ctx_t *ctx, const dss_target_t *tgt)
 		probe_nr_direct_16m(ctx, tgt, lte_locked);
 	}
 	nodss_summarize_frame(ctx->sum);
+	if (ctx->sum->coexist.lte.mib_ok) ctx->lte_mib_cnt++;
+	if (ctx->sum->coexist.nr.mib_ok) ctx->nr_mib_cnt++;
 	char json[3072];
 	if (nodss_format_json(ctx->sum, json, (int)sizeof(json)) >= 0) {
 		sdr_console_printf("NODSS_JSON=%s\n", json);
-	} else {
-		sdr_console_printf("[NODSS] JSON_ERROR\n");
+#if defined(SDR_BOARD_WATCHER) && SDR_BOARD_WATCHER
+		if (out_cnt > 0) jcat(ctx, ",");
+		jcat(ctx, json);
+#else
+		(void)out_cnt;
+#endif
+		return true;
 	}
+	(void)out_cnt;
+	sdr_console_printf("[NODSS] JSON_ERROR\n");
+	return false;
 }
 
 void app_main(void)
 {
+#if defined(SDR_BOARD_WATCHER) && SDR_BOARD_WATCHER
+	wt_ctx_t trial;
+	if (!watcher_trial_preflight(&trial)) return;
+#else
 	esp_err_t err = nvs_flash_init();
 	if (err == ESP_ERR_NVS_NO_FREE_PAGES || err == ESP_ERR_NVS_NEW_VERSION_FOUND) {
 		(void)nvs_flash_erase();
 		(void)nvs_flash_init();
 	}
+#endif
 	sdr_os_init();
 	if (esp_sdr_init() != 0) {
 		sdr_console_printf("[NODSS] esp_sdr_init failed\n");
+#if defined(SDR_BOARD_WATCHER) && SDR_BOARD_WATCHER
+		watcher_trial_finish(&trial, "nodss_fw", "nodss", NULL,
+				     "{\"app\":\"nodss_fw\",\"v\":\"" NODSS_VERSION "\",\"ok\":false,\"reason\":\"sdr_init\"}");
+#endif
 		return;
 	}
 	app_ctx_t ctx;
-	ctx.ws = (nodss_ws_t *)psram_calloc(1U, sizeof(*ctx.ws));
-	ctx.sum = (nodss_frame_summary_t *)psram_calloc(1U, sizeof(*ctx.sum));
-	ctx.words = (uint32_t *)psram_calloc(ESP_SDR_RX_SPAN_MAX, sizeof(uint32_t));
-	ctx.iq40 = (int16_t *)psram_calloc(ESP_SDR_RX_SPAN_MAX * 2U, sizeof(int16_t));
-	if (!ctx.ws || !ctx.sum || !ctx.words || !ctx.iq40) {
+	if (!alloc_ctx(&ctx)) {
 		sdr_console_printf("[NODSS] OOM\n");
+		free_ctx(&ctx);
+#if defined(SDR_BOARD_WATCHER) && SDR_BOARD_WATCHER
+		watcher_trial_finish(&trial, "nodss_fw", "nodss", NULL,
+				     "{\"app\":\"nodss_fw\",\"v\":\"" NODSS_VERSION "\",\"ok\":false,\"reason\":\"oom\"}");
+#endif
 		return;
 	}
 	nodss_ws_init(ctx.ws);
 	(void)esp_sdr_set_freq_khz(2120000U);
+#if defined(SDR_BOARD_WATCHER) && SDR_BOARD_WATCHER
+	vTaskDelay(pdMS_TO_TICKS(1000));
+	jcat(&ctx, "{\"v\":\"" NODSS_VERSION "\",\"app\":\"nodss_fw\",\"targets\":[");
+#else
 	vTaskDelay(pdMS_TO_TICKS(3000));
+#endif
 	sdr_console_printf("[NODSS] v" NODSS_VERSION " receive-only DSS analyzer ready\n");
+	int targets_ok = 0;
 	for (int i = 0; i < 4; i++) {
-		run_dss_target(&ctx, &g_targets[i]);
+#if defined(SDR_BOARD_WATCHER) && SDR_BOARD_WATCHER
+		if (watcher_trial_deadline_reached(&trial)) break;
+#endif
+		if (run_dss_target(&ctx, &g_targets[i], targets_ok)) targets_ok++;
 	}
 	sdr_console_printf("[NODSS] DONE\n");
+#if defined(SDR_BOARD_WATCHER) && SDR_BOARD_WATCHER
+	jcat(&ctx, "]}\n");
+	char sum[256];
+	(void)snprintf(sum, sizeof(sum),
+		       "{\"app\":\"nodss_fw\",\"v\":\"" NODSS_VERSION "\",\"seq\":%lu,\"ok\":true,\"targets_ok\":%d,\"lte_mib\":%d,\"nr_mib\":%d,\"reason\":\"done\"}",
+		       (unsigned long)trial.seq, targets_ok, ctx.lte_mib_cnt, ctx.nr_mib_cnt);
+	watcher_trial_finish(&trial, "nodss_fw", "nodss", ctx.full_json, sum);
+#endif
+	free_ctx(&ctx);
 }

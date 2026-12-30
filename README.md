@@ -66,3 +66,24 @@ make asan
 ## License
 
 AGPL-3.0-or-later. Strictly receive-only.
+
+---
+
+## v1.0.2 — SenseCAP Watcher `ota_2` Trial-Slot Port (Indoor Lab)
+
+Added dual-board `SDR_BOARD=sensecap-watcher` support (`watcher_trial.{h,c}`, `watcher_trial_model.h`, `partitions_sensecap_watcher_ota2.csv`, `sdkconfig.sensecap-watcher`) with fail-closed `ota_2` auto-return (`PIRANESI_TRIAL_SLOT_AUTO_RETURN_V2`), zero `nvs_flash_erase`, and PSRAM JSON archiving (`24,576 B` buffer). Build with:
+
+```sh
+cd firmware && idf.py -B build-watcher -DSDR_BOARD=sensecap-watcher set-target esp32s3 build
+```
+
+Live indoor lab (USB-cabled SenseCAP Watcher) capture via `watcher-vui 2.11.29` (`seq=55`, `111.3 s`, `cb_tripped=false`, auto-returned to `ota_1`, archived at `data/nodss_v1.0.2_watcher_zlab.json`, `7,932 B` on SD, SHA-256 `404da66140bdb3721352fab5e237c2079f6979381be07e9998bf2cbfee0d69e3`):
+
+| Target (MHz) | LTE MIB | NR MIB | `Δt` (µs) / `Δf` (ppm) | `timing_freq_compatible` | MBSFN Mask / Drop |
+|---:|---|---|---|---|---|
+| 2120.000 | PCI 156, 100 PRB, SFN 258, `-650.2 Hz` | PCI 156, beam 2, SS0=11, SFN 258, `+167.1 Hz` (`SINR 11.32 dB`, `EVM 36.86%`) | `-0.167` / `0.386` | `false` (`> 0.15 ppm`) | `mask=64` (`SF6`, **`34.41 dB`**) |
+| 1975.000 | `false` (`null`) | PCI 156, beam 1, SS0=8, SFN 644 (`SINR 13.72 dB`, `EVM 25.86%`) | `null` / `null` | `null` | `mask=0` |
+| 1937.500 | PCI 156, 75 PRB, SFN 948 (control) | `false` (`null`) | `null` / `null` | `null` | `mask=0` |
+| 2174.550 | `false` (`null`) | PCI 821, beam 0, SS0=4, SFN 196 (`SINR 5.24 dB`, `EVM 80.47%`) | `null` / `null` | `null` | `mask=0` |
+
+`nodss-watcher-ota2-v1.0.2.bin`: `420,608 B`, SHA-256 `de37783fd7af16fb9fda34b3f23891b1aa5f8735859c005120346a094a065d6a`, `no_tx.cmake` PASS.
